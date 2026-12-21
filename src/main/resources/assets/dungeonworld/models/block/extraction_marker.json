@@ -1,6 +1,6 @@
 {
-    "textures":  {
-                     "all":  "minecraft:block/lime_glazed_terracotta"
-                 },
-    "parent":  "minecraft:block/cube_all"
+    "textures": {
+        "all": "dungeonworld:block/extraction_marker"
+    },
+    "parent": "minecraft:block/cube_all"
 }
