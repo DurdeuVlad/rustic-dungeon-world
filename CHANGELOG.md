@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.0 - unreleased
+## 1.2.0 - 2026-12-21
 
 ### Fixed
 - The world no longer crashes on load without Bosses'Rise. Bosses'Rise and Born in Chaos structures, structure sets, structure tag entries and Born in Chaos chest loot now load only when those mods are installed (NeoForge `mod_loaded` conditions). Reported on CurseForge by Oshanz.
