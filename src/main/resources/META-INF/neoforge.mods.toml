@@ -5,6 +5,8 @@ license="MIT"
 modId="dungeonworld"
 version="${mod_version}"
 displayName="Dungeon World"
+logoFile="dungeonworld_logo.png"
+logoBlur=false
 description='''Timed adventure expeditions through custom dungeon portals.'''
 [[mixins]]
 config="dungeonworld.mixins.json"
