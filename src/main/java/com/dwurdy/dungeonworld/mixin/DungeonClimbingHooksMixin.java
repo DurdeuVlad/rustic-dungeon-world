@@ -1,34 +1,24 @@
-/*
- * Decompiled with CFR 0.152.
- * 
- * Could not load the following classes:
- *  net.minecraft.world.entity.player.Abilities
- *  net.minecraft.world.item.ItemStack
- *  net.minecraft.world.item.Items
- *  net.minecraft.world.item.context.UseOnContext
- *  net.neoforged.neoforge.common.CommonHooks
- *  org.spongepowered.asm.mixin.Mixin
- *  org.spongepowered.asm.mixin.injection.At
- *  org.spongepowered.asm.mixin.injection.Redirect
- */
 package com.dwurdy.dungeonworld.mixin;
 
 import com.dwurdy.dungeonworld.DungeonWorld;
-import net.minecraft.world.entity.player.Abilities;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.neoforged.neoforge.common.CommonHooks;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
 
-@Mixin(value={CommonHooks.class}, remap=false)
+/** Lets adventure-mode players place ladders and scaffolding in the dungeon. Stacks with other mods' hooks. */
+@Mixin(value = CommonHooks.class, remap = false)
 public abstract class DungeonClimbingHooksMixin {
-    @Redirect(method={"onPlaceItemIntoWorld"}, at=@At(value="FIELD", target="Lnet/minecraft/world/entity/player/Abilities;mayBuild:Z", remap=true), remap=false)
-    private static boolean allowDungeonClimbing(Abilities abilities, UseOnContext context) {
+    @ModifyExpressionValue(method = "onPlaceItemIntoWorld", at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/player/Abilities;mayBuild:Z"))
+    private static boolean allowDungeonClimbing(boolean mayBuild, @Local(argsOnly = true) UseOnContext context) {
+        if (mayBuild || !DungeonWorld.dungeon(context.getLevel())) {
+            return mayBuild;
+        }
         ItemStack stack = context.getItemInHand();
-        return abilities.mayBuild || context.getLevel().dimension().equals(DungeonWorld.DIMENSION) && (stack.is(Items.LADDER) || stack.is(Items.SCAFFOLDING));
+        return stack.is(Items.LADDER) || stack.is(Items.SCAFFOLDING);
     }
 }
-

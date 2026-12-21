@@ -2,15 +2,17 @@ package com.dwurdy.dungeonworld;
 
 import com.dwurdy.dungeonworld.commands.DungeonWorldCommands;
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceKey;
@@ -19,7 +21,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.BiomeSource;
@@ -29,22 +32,25 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.IConfigSpec;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 @Mod(value = "dungeonworld")
@@ -52,32 +58,46 @@ public final class DungeonWorld {
     public static final String ID = "dungeonworld";
     public static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION, id("dungeon"));
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ID);
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ID);
     private static final DeferredRegister<com.mojang.serialization.MapCodec<? extends BiomeSource>> BIOME_SOURCES = DeferredRegister.create(Registries.BIOME_SOURCE, ID);
     private static final DeferredRegister<com.mojang.serialization.MapCodec<? extends DensityFunction>> DENSITIES;
     public static final DeferredBlock<Block> EXTRACTION;
     public static final DeferredBlock<PortalBlock> PORTAL;
+    public static final DeferredBlock<PortalFrameBlock> PORTAL_FRAME;
+    public static final DeferredItem<PortalKitItem> PORTAL_KIT;
     private static final String DATA = "dungeonworld";
+    private static final String PREVIOUS_MODE = "previousMode";
     private static final Set<UUID> TRANSFERRING;
     private static final ModConfigSpec SPEC;
     public static final ModConfigSpec.IntValue RUN_SECONDS;
     public static final ModConfigSpec.IntValue COOLDOWN_SECONDS;
+    public static final ModConfigSpec.IntValue EXTRACTION_SECONDS;
+    public static final ModConfigSpec.IntValue EXTRACTION_COOLDOWN_PERCENT;
+    public static final ModConfigSpec.BooleanValue EXTRACTION_HINT;
+    public static final ModConfigSpec.BooleanValue PORTAL_KITS;
+    public static final ModConfigSpec.BooleanValue PROTECT_DUNGEON;
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> EXTRA_BIOMES;
     public static final ModConfigSpec.IntValue EXTRA_BIOME_CHANCE;
 
     public DungeonWorld(IEventBus bus, ModContainer container) {
         BLOCKS.register(bus);
+        ITEMS.register(bus);
         BIOME_SOURCES.register(bus);
         DENSITIES.register(bus);
-        container.registerConfig(ModConfig.Type.COMMON, (IConfigSpec) SPEC);
-        container.registerConfig(ModConfig.Type.COMMON, (IConfigSpec) WeeklyReset.SPEC, "dungeonworld-reset.toml");
+        container.registerConfig(ModConfig.Type.COMMON, SPEC);
+        container.registerConfig(ModConfig.Type.COMMON, WeeklyReset.SPEC, "dungeonworld-reset.toml");
         NeoForge.EVENT_BUS.addListener(WeeklyReset::beforeStart);
         NeoForge.EVENT_BUS.addListener(WeeklyReset::tick);
         NeoForge.EVENT_BUS.addListener(DungeonSpawnLimits::finalizeSpawn);
         NeoForge.EVENT_BUS.addListener(ExtractionZones::tick);
         NeoForge.EVENT_BUS.addListener(ExtractionZones::logout);
+        NeoForge.EVENT_BUS.addListener(ExtractionFinder::tick);
+        NeoForge.EVENT_BUS.addListener(ExtractionFinder::logout);
+        NeoForge.EVENT_BUS.addListener(DungeonWorld::stopped);
         NeoForge.EVENT_BUS.addListener(DungeonRelicLoot::load);
         NeoForge.EVENT_BUS.addListener(DungeonDayCycle::tick);
         bus.addListener(DungeonWorld::network);
+        bus.addListener(DungeonWorld::creativeTab);
         NeoForge.EVENT_BUS.addListener(DungeonWorldCommands::register);
         NeoForge.EVENT_BUS.addListener(DungeonWorld::tick);
         NeoForge.EVENT_BUS.addListener(DungeonWorld::clonePlayer);
@@ -105,8 +125,9 @@ public final class DungeonWorld {
         return String.format("%02d:%02d:%02d", seconds / 3600L, seconds / 60L % 60L, seconds % 60L);
     }
 
-    public static void message(ServerPlayer p, String text) {
-        p.sendSystemMessage(Component.literal(text));
+    /** Sends a line from the mod's language file. */
+    public static void message(ServerPlayer p, String key, Object... args) {
+        p.sendSystemMessage(Component.translatable("dungeonworld." + key, args));
     }
 
     public static boolean dungeon(Level l) {
@@ -115,6 +136,30 @@ public final class DungeonWorld {
 
     public static boolean operator(ServerPlayer p) {
         return p.hasPermissions(2);
+    }
+
+    /** Operators in creative or spectator mode can visit the dungeon freely, outside the expedition rules. */
+    static boolean visiting(ServerPlayer p) {
+        return operator(p) && (p.isCreative() || p.isSpectator());
+    }
+
+    /** Players who are bound to adventure mode and the block protection inside the dungeon. */
+    private static boolean restricted(ServerPlayer p) {
+        return PROTECT_DUNGEON.get() && !operator(p);
+    }
+
+    /** Switches to adventure mode for the run and remembers the old mode, so {@link #finish} can give it back. */
+    private static void restrict(ServerPlayer p, CompoundTag d) {
+        if (!restricted(p)) {
+            return;
+        }
+        GameType mode = p.gameMode.getGameModeForPlayer();
+        if (!d.contains(PREVIOUS_MODE)) {
+            d.putString(PREVIOUS_MODE, mode.getName());
+        }
+        if (mode != GameType.ADVENTURE) {
+            p.setGameMode(GameType.ADVENTURE);
+        }
     }
 
     static boolean move(ServerPlayer p, ServerLevel target, double x, double y, double z, float yaw) {
@@ -147,68 +192,50 @@ public final class DungeonWorld {
         }
         long remaining = d.getLong("cooldownUntil") - now;
         if (remaining > 0L) {
-            message(p, "Dungeon portal: wait " + clock((remaining + 999L) / 1000L) + " before your next run.");
+            message(p, "portal.cooldown", clock((remaining + 999L) / 1000L));
             return;
         }
         ServerLevel target = p.server.getLevel(DIMENSION);
         if (target == null) {
-            message(p, "Dungeon dimension is unavailable. Restart the server with this addon installed.");
+            message(p, "portal.unavailable");
             return;
         }
         BlockPos base = portal;
         while (p.level().getBlockState(base.below()).is(PORTAL.get())) {
             base = base.below();
         }
-        BlockPos back = base.offset(0, 0, 2);
+        Direction facing = p.level().getBlockState(base).getValue(PortalBlock.FACING);
+        BlockPos back = base.relative(facing, 2);
         if (!safe(p.serverLevel(), back)) {
-            message(p, "Clear two blocks of space on the front apron of this portal.");
+            message(p, "portal.blocked_exit");
+            return;
+        }
+        if (!Landing.prepare(target)) {
+            message(p, "portal.preparing");
             return;
         }
         d.putDouble("returnX", back.getX() + 0.5);
         d.putDouble("returnY", back.getY());
         d.putDouble("returnZ", back.getZ() + 0.5);
+        d.putFloat("returnYaw", facing.getOpposite().toYRot());
         d.putBoolean("hasReturn", true);
-        BlockPos arrival = spawn(target);
+        BlockPos arrival = Landing.place(target);
         if (arrival == null) {
-            message(p, "Dungeon landing platform is missing. Ask an operator to run /dungeonworld repair.");
+            message(p, "portal.no_landing");
             return;
         }
         d.putLong("endsAt", now + RUN_SECONDS.get() * 1000L);
         d.putLong("resetGeneration", WeeklyReset.generation());
         if (!move(p, target, arrival.getX() + 0.5, arrival.getY(), arrival.getZ() + 0.5, 0.0f)) {
             d.remove("endsAt");
-            message(p, "Dungeon entry was blocked; no cooldown was charged.");
+            message(p, "portal.entry_blocked");
             return;
         }
-        if (!operator(p)) {
-            p.setGameMode(GameType.ADVENTURE);
-        }
+        d.remove(PREVIOUS_MODE);
+        restrict(p, d);
+        ExtractionFinder.forget(p.getUUID());
         sync(p, d.getLong("endsAt"));
-        message(p, "Dungeon expedition started: " + clock(RUN_SECONDS.get()) + ". Use /dungeonworld leave to return early.");
-    }
-
-    /** Returns the landing position, or null if the platform is gone (no crash). */
-    public static BlockPos spawn(ServerLevel level) {
-        int y;
-        BlockPos marker = new BlockPos(0, 300, 0);
-        if (!level.getBlockState(marker).is(Blocks.LODESTONE)) {
-            y = Math.min(290, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 0, 0) + 1);
-            level.setBlock(marker, Blocks.LODESTONE.defaultBlockState(), 3);
-            for (int x = -3; x <= 3; ++x) {
-                for (int z = -3; z <= 3; ++z) {
-                    level.setBlock(new BlockPos(x, y - 1, z), Blocks.SMOOTH_STONE.defaultBlockState(), 3);
-                    for (int dy = 0; dy < 3; ++dy) {
-                        level.setBlock(new BlockPos(x, y + dy, z), Blocks.AIR.defaultBlockState(), 3);
-                    }
-                }
-            }
-            level.setBlock(new BlockPos(0, y - 1, 0), Blocks.LODESTONE.defaultBlockState(), 3);
-        }
-        for (y = 290; y >= -60; --y) {
-            if (!level.getBlockState(new BlockPos(0, y - 1, 0)).is(Blocks.LODESTONE)) continue;
-            return new BlockPos(0, y, 0);
-        }
-        return null;
+        message(p, "run.started", clock(RUN_SECONDS.get()));
     }
 
     static boolean safe(ServerLevel level, BlockPos pos) {
@@ -235,7 +262,12 @@ public final class DungeonWorld {
         return new BlockPos(origin.getX(), y, origin.getZ());
     }
 
-    public static void finish(ServerPlayer p, String reason, long endedAt) {
+    public static void finish(ServerPlayer p, Component reason, long endedAt) {
+        finish(p, reason, endedAt, 100);
+    }
+
+    /** Returns the player to their portal and charges {@code cooldownPercent} of the cooldown if a run was active. */
+    public static void finish(ServerPlayer p, Component reason, long endedAt, int cooldownPercent) {
         CompoundTag d = data(p);
         boolean active = d.getLong("endsAt") > 0L;
         ServerLevel overworld = p.server.overworld();
@@ -243,19 +275,24 @@ public final class DungeonWorld {
             ? BlockPos.containing(d.getDouble("returnX"), d.getDouble("returnY"), d.getDouble("returnZ"))
             : overworld.getSharedSpawnPos();
         BlockPos back = safe(overworld, wanted) ? wanted : fallback(overworld, wanted);
-        if (!move(p, overworld, back.getX() + 0.5, back.getY(), back.getZ() + 0.5, 180.0f)) {
+        if (!move(p, overworld, back.getX() + 0.5, back.getY(), back.getZ() + 0.5, d.contains("returnYaw") ? d.getFloat("returnYaw") : 180.0f)) {
             return;
         }
         if (active) {
-            d.putLong("cooldownUntil", endedAt + COOLDOWN_SECONDS.get() * 1000L);
+            d.putLong("cooldownUntil", endedAt + COOLDOWN_SECONDS.get() * 10L * cooldownPercent);
         }
         d.remove("endsAt");
         d.putLong("portalMessageAt", System.currentTimeMillis() + 3000L);
-        if (!operator(p)) {
+        if (d.contains(PREVIOUS_MODE)) {
+            p.setGameMode(GameType.byName(d.getString(PREVIOUS_MODE), GameType.SURVIVAL));
+            d.remove(PREVIOUS_MODE);
+        } else if (active && !operator(p) && p.gameMode.getGameModeForPlayer() == GameType.ADVENTURE) {
+            // Run started by a version that did not remember the old mode.
             p.setGameMode(GameType.SURVIVAL);
         }
+        ExtractionFinder.forget(p.getUUID());
         sync(p, 0L);
-        message(p, reason);
+        p.sendSystemMessage(reason);
     }
 
     private static void tick(PlayerTickEvent.Post event) {
@@ -267,23 +304,21 @@ public final class DungeonWorld {
         long end = d.getLong("endsAt");
         if (end > 0L) {
             if (d.getLong("resetGeneration") < WeeklyReset.generation()) {
-                finish(p, "The dungeon world reset while you were offline. Returned to your portal.", Math.min(System.currentTimeMillis(), end));
+                finish(p, Component.translatable("dungeonworld.run.reset_offline"), Math.min(System.currentTimeMillis(), end));
                 return;
             }
             if (System.currentTimeMillis() >= end) {
-                finish(p, "Dungeon time expired. You have returned to the overworld.", end);
+                finish(p, Component.translatable("dungeonworld.run.expired"), end);
                 return;
             }
             if (!dungeon(p.level())) {
-                finish(p, "Dungeon expedition ended after leaving the dimension.", System.currentTimeMillis());
+                finish(p, Component.translatable("dungeonworld.run.left_dimension"), System.currentTimeMillis());
                 return;
             }
-            if (!operator(p) && p.gameMode.getGameModeForPlayer() != GameType.ADVENTURE) {
-                p.setGameMode(GameType.ADVENTURE);
-            }
+            restrict(p, d);
             sync(p, end);
-        } else if (dungeon(p.level())) {
-            finish(p, "Enter the dungeon world through a dungeon portal.", System.currentTimeMillis());
+        } else if (dungeon(p.level()) && !visiting(p)) {
+            finish(p, Component.translatable("dungeonworld.run.no_run"), System.currentTimeMillis());
         }
     }
 
@@ -295,93 +330,112 @@ public final class DungeonWorld {
 
     private static void respawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer p && data(p).getLong("endsAt") > 0L) {
-            finish(p, "Dungeon expedition ended on respawn.", Math.min(System.currentTimeMillis(), data(p).getLong("endsAt")));
+            finish(p, Component.translatable("dungeonworld.run.respawned"), Math.min(System.currentTimeMillis(), data(p).getLong("endsAt")));
         }
     }
 
     private static void travel(EntityTravelToDimensionEvent event) {
         Entity entity = event.getEntity();
-        if (entity instanceof ServerPlayer p && !TRANSFERRING.contains(p.getUUID())
+        if (entity instanceof ServerPlayer p && !TRANSFERRING.contains(p.getUUID()) && !visiting(p)
             && (event.getDimension().equals(DIMENSION) || dungeon(p.level()))) {
             event.setCanceled(true);
-            if (p.tickCount % 20 == 0) {
-                message(p, "Use the dungeon portal to enter, or /dungeonworld leave to exit.");
+            CompoundTag d = data(p);
+            long now = System.currentTimeMillis();
+            if (d.getLong("travelMessageAt") <= now) {
+                d.putLong("travelMessageAt", now + 3000L);
+                message(p, "portal.use_portal");
             }
         }
     }
 
     private static void breakBlock(BlockEvent.BreakEvent event) {
-        if (event.getPlayer() instanceof ServerPlayer p && dungeon(p.level()) && !operator(p)) {
+        if (event.getPlayer() instanceof ServerPlayer p && dungeon(p.level()) && restricted(p)) {
             event.setCanceled(true);
         }
     }
 
     private static void placeBlock(BlockEvent.EntityPlaceEvent event) {
-        if (event.getEntity() instanceof ServerPlayer p && dungeon(p.level()) && !operator(p)
+        if (event.getEntity() instanceof ServerPlayer p && dungeon(p.level()) && restricted(p)
             && !event.getPlacedBlock().is(Blocks.LADDER) && !event.getPlacedBlock().is(Blocks.SCAFFOLDING)) {
             event.setCanceled(true);
         }
     }
 
     private static void explosion(ExplosionEvent.Detonate event) {
-        if (dungeon(event.getLevel())) {
+        if (PROTECT_DUNGEON.get() && dungeon(event.getLevel())) {
             event.getAffectedBlocks().clear();
         }
     }
 
     public static int createPortal(ServerPlayer p) {
         if (!p.level().dimension().equals(Level.OVERWORLD)) {
-            message(p, "Create dungeon portals in the overworld.");
+            message(p, "portal.overworld_only");
             return 0;
         }
-        BlockPos base = p.blockPosition().offset(-1, 0, -4);
-        ServerLevel level = p.serverLevel();
-        for (int x = 0; x < 4; ++x) {
-            for (int y = 0; y < 5; ++y) {
-                for (int z = 0; z <= 2; ++z) {
-                    if (level.getBlockState(base.offset(x, y, z)).canBeReplaced()) continue;
-                    message(p, "Portal needs a clear 4 wide x 5 high x 3 deep space, four blocks north of you.");
-                    return 0;
-                }
-            }
+        BlockPos corner = p.blockPosition().offset(-1, 0, -4);
+        if (!PortalStructure.clear(p.level(), corner, Direction.SOUTH)) {
+            message(p, "portal.need_space_command");
+            return 0;
         }
-        for (int x = 0; x < 4; ++x) {
-            for (int z = 0; z <= 2; ++z) {
-                level.setBlock(base.offset(x, -1, z), Blocks.CRYING_OBSIDIAN.defaultBlockState(), 3);
-            }
-        }
-        for (int x = 0; x < 4; ++x) {
-            for (int y = 0; y < 5; ++y) {
-                level.setBlock(base.offset(x, y, 0), (x == 0 || x == 3 || y == 0 || y == 4 ? Blocks.CRYING_OBSIDIAN : PORTAL.get()).defaultBlockState(), 3);
-            }
-        }
-        for (int x = 1; x <= 2; ++x) {
-            for (int z = 1; z <= 2; ++z) {
-                level.setBlock(base.offset(x, 0, z), Blocks.CRYING_OBSIDIAN.defaultBlockState(), 3);
-            }
-        }
-        message(p, "Dungeon portal created. Enter from its south-facing apron.");
+        PortalStructure.buildPermanent(p.serverLevel(), corner, Direction.SOUTH);
+        prepareLanding(p);
+        message(p, "portal.created");
         return 1;
     }
 
+    /** A new portal is about to be used, so start on the landing area. */
+    static void prepareLanding(ServerPlayer p) {
+        ServerLevel dungeon = p.server.getLevel(DIMENSION);
+        if (dungeon != null) {
+            Landing.prepare(dungeon);
+        }
+    }
+
+    private static void creativeTab(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey().equals(CreativeModeTabs.TOOLS_AND_UTILITIES)) {
+            event.accept(PORTAL_KIT.get());
+        }
+    }
+
+    private static void stopped(ServerStoppedEvent event) {
+        ExtractionZones.WAITING.clear();
+        ExtractionFinder.clear();
+        Landing.clear();
+        TRANSFERRING.clear();
+    }
+
     private static void network(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToClient(Timer.TYPE, Timer.CODEC, (packet, context) -> DungeonHudState.update(packet.seconds()));
+        event.registrar("2").playToClient(Timer.TYPE, Timer.CODEC, (packet, context) -> DungeonHudState.update(packet.seconds(), packet.zone()));
     }
 
     public static void sync(ServerPlayer p, long end) {
-        PacketDistributor.sendToPlayer(p, new Timer(end == 0L ? 0L : Math.max(1L, (end - System.currentTimeMillis() + 999L) / 1000L)));
+        if (end == 0L) {
+            PacketDistributor.sendToPlayer(p, new Timer(0L, Optional.empty()));
+            return;
+        }
+        BlockPos zone = EXTRACTION_HINT.get() && dungeon(p.level()) ? ExtractionFinder.hint(p) : null;
+        PacketDistributor.sendToPlayer(p, new Timer(Math.max(1L, (end - System.currentTimeMillis() + 999L) / 1000L), Optional.ofNullable(zone)));
     }
 
     static {
         BIOME_SOURCES.register("natural", () -> NaturalDungeonBiomeSource.CODEC);
         DENSITIES = DeferredRegister.create(Registries.DENSITY_FUNCTION_TYPE, ID);
         DENSITIES.register("forest_mask", () -> ForestTerrainMask.CODEC);
-        EXTRACTION = BLOCKS.registerSimpleBlock("extraction_marker", BlockBehaviour.Properties.of().strength(-1.0f, 3600000.0f).lightLevel(state -> 15));
-        PORTAL = BLOCKS.register("portal", () -> new PortalBlock(BlockBehaviour.Properties.of().strength(-1.0f, 3600000.0f).noCollission().noOcclusion().lightLevel(state -> 12).noLootTable()));
+        EXTRACTION = BLOCKS.registerSimpleBlock("extraction_marker", BlockBehaviour.Properties.of().strength(-1.0f, 3600000.0f).pushReaction(PushReaction.BLOCK).lightLevel(state -> 15));
+        PORTAL = BLOCKS.register("portal", () -> new PortalBlock(BlockBehaviour.Properties.of().strength(-1.0f, 3600000.0f).noCollission().noOcclusion().pushReaction(PushReaction.BLOCK).lightLevel(state -> 12).noLootTable()));
+        PORTAL_FRAME = BLOCKS.register("portal_frame", () -> new PortalFrameBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(10.0f, 3600000.0f).lightLevel(state -> 10).pushReaction(PushReaction.BLOCK).noLootTable()));
+        PORTAL_KIT = ITEMS.register("portal_kit", () -> new PortalKitItem(new Item.Properties().stacksTo(16)));
         TRANSFERRING = new HashSet<>();
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         RUN_SECONDS = b.comment("Real seconds per expedition; continues while offline.").defineInRange("runSeconds", 3600, 10, 86400);
         COOLDOWN_SECONDS = b.comment("Real seconds after an expedition ends before re-entry.").defineInRange("cooldownSeconds", 14400, 0, 604800);
+        EXTRACTION_SECONDS = b.comment("Seconds a player has to stand on an extraction pad.").defineInRange("extractionSeconds", 60, 1, 600);
+        EXTRACTION_COOLDOWN_PERCENT = b.comment("Percent of the cooldown charged after leaving through an extraction zone.",
+                "This is the reward for extracting: 50 halves the wait, 0 removes it, 100 makes it the same as any other way out.").defineInRange("extractionCooldownPercent", 50, 0, 100);
+        EXTRACTION_HINT = b.comment("Show players on an expedition the distance and direction to the nearest extraction zone.").define("showExtractionHint", true);
+        PORTAL_KITS = b.comment("Let players build dungeon portals with the craftable portal kit.",
+                "Turn this off if only operators should place portals (/dungeonworld portal). To change the price, override the recipe dungeonworld:portal_kit.").define("portalKits", true);
+        PROTECT_DUNGEON = b.comment("Keep the dungeon intact: adventure mode for non-operators, no block breaking or placing (except ladders and scaffolding), no explosion damage to blocks.").define("protectDungeon", true);
         b.comment("Mix biomes from other mods into the dungeon dimension.",
                 "Biomes can also be added with a datapack: add them to the biome tag dungeonworld:extra_biomes",
                 "(data/dungeonworld/tags/worldgen/biome/extra_biomes.json). Entries from both places are combined.",
@@ -395,38 +449,17 @@ public final class DungeonWorld {
         SPEC = b.build();
     }
 
-    public record Timer(long seconds) implements CustomPacketPayload {
+    /** Seconds left (0 = no expedition) and the nearest extraction zone, if the server shares it. */
+    public record Timer(long seconds, Optional<BlockPos> zone) implements CustomPacketPayload {
         public static final CustomPacketPayload.Type<Timer> TYPE = new CustomPacketPayload.Type<>(DungeonWorld.id("timer"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, Timer> CODEC = new StreamCodec<>() {
-            public Timer decode(RegistryFriendlyByteBuf b) {
-                return new Timer(b.readVarLong());
-            }
+        public static final StreamCodec<RegistryFriendlyByteBuf, Timer> CODEC = StreamCodec.composite(
+            ByteBufCodecs.VAR_LONG, Timer::seconds,
+            ByteBufCodecs.optional(BlockPos.STREAM_CODEC), Timer::zone,
+            Timer::new);
 
-            public void encode(RegistryFriendlyByteBuf b, Timer p) {
-                b.writeVarLong(p.seconds());
-            }
-        };
-
+        @Override
         public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
             return TYPE;
-        }
-    }
-
-    public static final class PortalBlock extends Block {
-        private static final com.mojang.serialization.MapCodec<PortalBlock> CODEC = simpleCodec(PortalBlock::new);
-
-        public PortalBlock(BlockBehaviour.Properties properties) {
-            super(properties);
-        }
-
-        protected com.mojang.serialization.MapCodec<? extends Block> codec() {
-            return CODEC;
-        }
-
-        protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-            if (entity instanceof ServerPlayer p) {
-                enter(p, pos);
-            }
         }
     }
 }

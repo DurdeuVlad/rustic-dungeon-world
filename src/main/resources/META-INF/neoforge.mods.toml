@@ -10,20 +10,22 @@ logoBlur=false
 description='''Timed adventure expeditions through custom dungeon portals.'''
 [[mixins]]
 config="dungeonworld.mixins.json"
+[[mixins]]
+config="dungeonworld.compat.mixins.json"
 [[dependencies.dungeonworld]]
 modId="incontrol"
 type="optional"
-versionRange="[1.21-10.3.0,1.21-10.4)"
+versionRange="[0,)"
 side="BOTH"
 [[dependencies.dungeonworld]]
 modId="born_in_chaos_v1"
 type="optional"
-versionRange="[1.7.6,1.8)"
+versionRange="[0,)"
 side="BOTH"
 [[dependencies.dungeonworld]]
 modId="neoforge"
 type="required"
-versionRange="[21.1.248,)"
+versionRange="[21.1.172,)"
 side="BOTH"
 [[dependencies.dungeonworld]]
 modId="minecraft"

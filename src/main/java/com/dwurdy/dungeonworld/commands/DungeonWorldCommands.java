@@ -1,187 +1,176 @@
 package com.dwurdy.dungeonworld.commands;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
-import com.mojang.datafixers.util.Pair;
 import com.dwurdy.dungeonworld.DungeonWorld;
+import com.dwurdy.dungeonworld.ExtractionFinder;
+import com.dwurdy.dungeonworld.Landing;
 import com.dwurdy.dungeonworld.WeeklyReset;
-import net.minecraft.Util;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.core.HolderSet;
-import net.minecraft.core.Registry;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.levelgen.structure.Structure;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
+/** The {@code /dungeonworld} command tree. Everything except the player's own status works from the console. */
 public final class DungeonWorldCommands {
+    private static final int DEFAULT_RADIUS = 160;
+    private static final int MAX_RADIUS = 512;
+
+    private DungeonWorldCommands() {
+    }
 
     public static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("dungeonworld")
-            .executes(c -> {
-                ServerPlayer p = c.getSource().getPlayerOrException();
-                CompoundTag d = DungeonWorld.data(p);
-                long now = System.currentTimeMillis();
-                if (d.getLong("endsAt") > now) {
-                    DungeonWorld.message(p, "Dungeon time remaining: " + DungeonWorld.clock((d.getLong("endsAt") - now + 999L) / 1000L));
-                } else if (d.getLong("cooldownUntil") > now) {
-                    DungeonWorld.message(p, "Next dungeon run in " + DungeonWorld.clock((d.getLong("cooldownUntil") - now + 999L) / 1000L));
-                } else {
-                    DungeonWorld.message(p, "Dungeon portal ready.");
-                }
-                return 1;
-            })
+            .executes(c -> status(c.getSource().getPlayerOrException()))
             .then(Commands.literal("leave")
-                .executes(c -> {
-                    ServerPlayer p = c.getSource().getPlayerOrException();
-                    if (DungeonWorld.data(p).getLong("endsAt") == 0L) {
-                        DungeonWorld.message(p, "You are not on a dungeon expedition.");
-                        return 0;
-                    }
-                    DungeonWorld.finish(p, "Dungeon expedition ended. You have returned to the overworld.", Math.min(System.currentTimeMillis(), DungeonWorld.data(p).getLong("endsAt")));
-                    return 1;
-                }))
+                .executes(c -> leave(c.getSource().getPlayerOrException())))
             .then(Commands.literal("portal").requires(s -> s.hasPermission(2))
                 .executes(c -> DungeonWorld.createPortal(c.getSource().getPlayerOrException())))
             .then(Commands.literal("resetcooldown").requires(s -> s.hasPermission(2))
-                .executes(c -> resetCooldown(c.getSource().getPlayerOrException()))
+                .executes(c -> resetCooldown(c.getSource(), c.getSource().getPlayerOrException()))
                 .then(Commands.argument("player", EntityArgument.player())
-                    .executes(c -> resetCooldown(EntityArgument.getPlayer(c, "player")))))
+                    .executes(c -> resetCooldown(c.getSource(), EntityArgument.getPlayer(c, "player")))))
             .then(Commands.literal("end").requires(s -> s.hasPermission(2))
                 .then(Commands.argument("player", EntityArgument.player())
-                    .executes(c -> {
-                        ServerPlayer target = EntityArgument.getPlayer(c, "player");
-                        CompoundTag d = DungeonWorld.data(target);
-                        if (d.getLong("endsAt") == 0L) {
-                            DungeonWorld.message(c.getSource().getPlayerOrException(), target.getGameProfile().getName() + " is not on a dungeon expedition.");
-                            return 0;
-                        }
-                        DungeonWorld.finish(target, "Your dungeon expedition was ended by an operator.", Math.min(System.currentTimeMillis(), d.getLong("endsAt")));
-                        return 1;
-                    })))
+                    .executes(c -> end(c.getSource(), EntityArgument.getPlayer(c, "player")))))
             .then(Commands.literal("list").requires(s -> s.hasPermission(2))
-                .executes(c -> {
-                    ServerPlayer p = c.getSource().getPlayerOrException();
-                    long now = System.currentTimeMillis();
-                    int shown = 0;
-                    for (ServerPlayer other : p.server.getPlayerList().getPlayers()) {
-                        CompoundTag d = DungeonWorld.data(other);
-                        if (d.getLong("endsAt") > now) {
-                            DungeonWorld.message(p, "§e" + other.getGameProfile().getName() + "§r — running, " + DungeonWorld.clock((d.getLong("endsAt") - now + 999L) / 1000L) + " left");
-                            shown++;
-                        } else if (d.getLong("cooldownUntil") > now) {
-                            DungeonWorld.message(p, "§7" + other.getGameProfile().getName() + " — cooldown, " + DungeonWorld.clock((d.getLong("cooldownUntil") - now + 999L) / 1000L) + " left");
-                            shown++;
-                        }
-                    }
-                    if (shown == 0) {
-                        DungeonWorld.message(p, "No active expeditions or cooldowns.");
-                    }
-                    return shown;
-                }))
+                .executes(c -> list(c.getSource())))
             .then(Commands.literal("repair").requires(s -> s.hasPermission(2))
-                .executes(c -> {
-                    ServerPlayer p = c.getSource().getPlayerOrException();
-                    ServerLevel dim = p.server.getLevel(DungeonWorld.DIMENSION);
-                    if (dim == null) {
-                        DungeonWorld.message(p, "Dungeon dimension unavailable.");
-                        return 0;
-                    }
-                    dim.setBlock(new BlockPos(0, 300, 0), Blocks.AIR.defaultBlockState(), 3);
-                    BlockPos pos = DungeonWorld.spawn(dim);
-                    if (pos == null) {
-                        DungeonWorld.message(p, "Repair failed: no lodestone found after rebuild.");
-                        return 0;
-                    }
-                    DungeonWorld.message(p, "Dungeon landing platform rebuilt at " + pos.toShortString() + ".");
-                    return 1;
-                }))
+                .executes(c -> repair(c.getSource())))
             .then(Commands.literal("nearest").requires(s -> s.hasPermission(2))
-                .executes(c -> nearestExtractionZone(c.getSource().getPlayerOrException(), 32))
-                .then(Commands.argument("radius", IntegerArgumentType.integer(1, 100))
-                    .executes(c -> nearestExtractionZone(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "radius")))))
+                .executes(c -> nearest(c.getSource(), DEFAULT_RADIUS))
+                .then(Commands.argument("radius", IntegerArgumentType.integer(1, MAX_RADIUS))
+                    .executes(c -> nearest(c.getSource(), IntegerArgumentType.getInteger(c, "radius")))))
             .then(Commands.literal("reset").requires(s -> s.hasPermission(2))
-                .executes(c -> {
-                    ServerPlayer p = c.getSource().getPlayerOrException();
-                    DungeonWorld.message(p, "Next weekly reset: " + WeeklyReset.describeNext()
-                        + " (generation " + WeeklyReset.generation() + ", pending=" + WeeklyReset.pending() + ")");
-                    return 1;
-                })
+                .executes(c -> reply(c.getSource(), WeeklyReset.describe(c.getSource().getServer())))
                 .then(Commands.literal("now")
-                    .executes(c -> {
-                        ServerPlayer p = c.getSource().getPlayerOrException();
-                        if (!WeeklyReset.requestNow(p.server)) {
-                            DungeonWorld.message(p, "Manual reset failed (disabled, pending, or restart-request write failed). Check the log.");
-                            return 0;
-                        }
-                        DungeonWorld.message(p, "Manual dungeon reset scheduled — players are being returned and the server will restart.");
-                        return 1;
-                    })))
-        );
+                    .executes(c -> resetNow(c.getSource())))));
     }
 
-    // Bounded async locate: vanilla /locate runs an unbounded synchronous scan on the
-    // server thread and stalls a fresh dimension. This resolves holders on-thread, runs
-    // findNearestMapStructure on the worldgen pool with a capped radius, and replies on
-    // the server thread. Structure-check chunk gen happens on worldgen workers, not the tick.
-    private static int nearestExtractionZone(ServerPlayer p, int radiusChunks) {
-        ServerLevel dim = p.server.getLevel(DungeonWorld.DIMENSION);
-        if (dim == null) {
-            DungeonWorld.message(p, "Dungeon dimension unavailable.");
+    private static MutableComponent tr(String key, Object... args) {
+        return Component.translatable("dungeonworld." + key, args);
+    }
+
+    private static int reply(CommandSourceStack source, Component text) {
+        source.sendSuccess(() -> text, false);
+        return 1;
+    }
+
+    private static int fail(CommandSourceStack source, Component text) {
+        source.sendFailure(text);
+        return 0;
+    }
+
+    private static String left(long until, long now) {
+        return DungeonWorld.clock((until - now + 999L) / 1000L);
+    }
+
+    private static int status(ServerPlayer p) {
+        CompoundTag d = DungeonWorld.data(p);
+        long now = System.currentTimeMillis();
+        if (d.getLong("endsAt") > now) {
+            DungeonWorld.message(p, "status.running", left(d.getLong("endsAt"), now));
+        } else if (d.getLong("cooldownUntil") > now) {
+            DungeonWorld.message(p, "status.cooldown", left(d.getLong("cooldownUntil"), now));
+        } else {
+            DungeonWorld.message(p, "status.ready");
+        }
+        return 1;
+    }
+
+    private static int leave(ServerPlayer p) {
+        long endsAt = DungeonWorld.data(p).getLong("endsAt");
+        if (endsAt == 0L) {
+            DungeonWorld.message(p, "status.not_running");
             return 0;
         }
-        Registry<Structure> registry = dim.registryAccess().registryOrThrow(Registries.STRUCTURE);
-        Holder<Structure> holder = registry.getHolder(ResourceKey.create(Registries.STRUCTURE,
-            ResourceLocation.fromNamespaceAndPath("dungeonworld", "extraction_zone"))).orElse(null);
-        if (holder == null) {
-            DungeonWorld.message(p, "Extraction zone structure is not registered.");
-            return 0;
+        DungeonWorld.finish(p, tr("run.left"), Math.min(System.currentTimeMillis(), endsAt));
+        return 1;
+    }
+
+    private static int end(CommandSourceStack source, ServerPlayer target) {
+        long endsAt = DungeonWorld.data(target).getLong("endsAt");
+        if (endsAt == 0L) {
+            return fail(source, tr("admin.not_running", target.getDisplayName()));
         }
-        BlockPos origin = p.blockPosition();
-        int centerX = origin.getX() >> 4;
-        int centerZ = origin.getZ() >> 4;
-        DungeonWorld.message(p, "Searching for extraction zone within " + (radiusChunks * 16) + " blocks (async)...");
-        Util.backgroundExecutor().execute(() -> {
-            Pair<BlockPos, Holder<Structure>> result;
-            try {
-                result = dim.getChunkSource().getGenerator()
-                    .findNearestMapStructure(dim, HolderSet.direct(holder), origin, radiusChunks, true);
-            } catch (Throwable t) {
-                result = null;
+        DungeonWorld.finish(target, tr("run.ended_by_operator"), Math.min(System.currentTimeMillis(), endsAt));
+        return reply(source, tr("admin.ended", target.getDisplayName()));
+    }
+
+    private static int list(CommandSourceStack source) {
+        long now = System.currentTimeMillis();
+        int shown = 0;
+        for (ServerPlayer other : source.getServer().getPlayerList().getPlayers()) {
+            CompoundTag d = DungeonWorld.data(other);
+            if (d.getLong("endsAt") > now) {
+                shown += reply(source, tr("admin.list_running", other.getDisplayName(), left(d.getLong("endsAt"), now)).withStyle(ChatFormatting.YELLOW));
+            } else if (d.getLong("cooldownUntil") > now) {
+                shown += reply(source, tr("admin.list_cooldown", other.getDisplayName(), left(d.getLong("cooldownUntil"), now)).withStyle(ChatFormatting.GRAY));
             }
-            Pair<BlockPos, Holder<Structure>> found = result;
-            p.server.execute(() -> {
-                if (found == null) {
-                    DungeonWorld.message(p, "No extraction zone within " + (radiusChunks * 16) + " blocks of "
-                        + centerX + "," + centerZ + " (search capped; try a larger radius).");
-                    return;
-                }
-                BlockPos pos = found.getFirst();
-                int dist = (int)Math.sqrt(origin.distSqr(pos));
-                Component coords = Component.literal("[" + pos.getX() + " " + pos.getY() + " " + pos.getZ() + "]")
-                    .withStyle(Style.EMPTY.withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND,
-                        "/execute in dungeonworld:dungeon run tp @s " + pos.getX() + " " + pos.getY() + " " + pos.getZ())));
-                p.sendSystemMessage(Component.literal("Nearest extraction zone ").append(coords)
-                    .append(Component.literal(" — " + dist + " blocks away.")));
-            });
+        }
+        if (shown == 0) {
+            reply(source, tr("admin.list_empty"));
+        }
+        return shown;
+    }
+
+    private static int repair(CommandSourceStack source) {
+        ServerLevel dungeon = source.getServer().getLevel(DungeonWorld.DIMENSION);
+        if (dungeon == null) {
+            return fail(source, tr("admin.dimension_missing"));
+        }
+        if (!Landing.prepare(dungeon)) {
+            return fail(source, tr("admin.preparing"));
+        }
+        Landing.reset(dungeon);
+        BlockPos pos = Landing.place(dungeon);
+        return pos == null ? fail(source, tr("admin.repair_failed")) : reply(source, tr("admin.repaired", pos.toShortString()));
+    }
+
+    private static int nearest(CommandSourceStack source, int radius) {
+        ServerLevel dungeon = source.getServer().getLevel(DungeonWorld.DIMENSION);
+        if (dungeon == null) {
+            return fail(source, tr("admin.dimension_missing"));
+        }
+        BlockPos origin = BlockPos.containing(source.getPosition());
+        reply(source, tr("nearest.searching", radius));
+        ExtractionFinder.find(dungeon, origin, radius, found -> {
+            if (found.isEmpty()) {
+                source.sendFailure(tr("nearest.none", radius));
+                return;
+            }
+            BlockPos pos = found.get();
+            String at = pos.getX() + " " + pos.getY() + " " + pos.getZ();
+            Component link = Component.literal("[" + at + "]").withStyle(style -> style
+                .withColor(ChatFormatting.GREEN)
+                .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/execute in dungeonworld:dungeon run tp @s " + at)));
+            int blocks = (int) Math.hypot(pos.getX() - origin.getX(), pos.getZ() - origin.getZ());
+            reply(source, tr("nearest.found", link, blocks));
         });
         return 1;
     }
 
-    private static int resetCooldown(ServerPlayer target) {
+    private static int resetNow(CommandSourceStack source) {
+        return switch (WeeklyReset.requestNow(source.getServer())) {
+            case FAILED -> fail(source, tr("reset.now_failed"));
+            case NEXT_START -> reply(source, tr("reset.now_next"));
+            case STOPPING -> reply(source, tr("reset.now_stop"));
+        };
+    }
+
+    private static int resetCooldown(CommandSourceStack source, ServerPlayer target) {
         DungeonWorld.data(target).remove("cooldownUntil");
-        DungeonWorld.message(target, "Your dungeon cooldown has been reset.");
+        DungeonWorld.message(target, "admin.cooldown_reset");
+        if (source.getEntity() != target) {
+            reply(source, tr("admin.cooldown_reset_other", target.getDisplayName()));
+        }
         return 1;
     }
 }

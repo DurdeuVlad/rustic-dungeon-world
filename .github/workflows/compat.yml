@@ -1,0 +1,108 @@
+name: Compatibility
+
+# Boots real servers with the built jar beside other mods, at the versions packs actually use.
+on:
+  pull_request:
+    paths: ["src/main/**", "gradle.properties", "tools/ci/**", ".github/workflows/compat.yml"]
+  workflow_dispatch:
+
+jobs:
+  jar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: bash ./gradlew jar --console=plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mod
+          path: build/libs/dungeonworld-*.jar
+
+  boot:
+    needs: jar
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Only When Dungeons Arise 2.1.68, oldest NeoForge
+            neoforge: 21.1.172
+            mods: 7150870/DungeonsArise-1.21.1-2.1.68-release.jar
+          - name: Only When Dungeons Arise 2.1.68, newest NeoForge
+            neoforge: 21.1.268
+            mods: 7150870/DungeonsArise-1.21.1-2.1.68-release.jar
+          - name: When Dungeons Arise 2.1.67
+            neoforge: 21.1.248
+            mods: 7150813/DungeonsArise-1.21.1-2.1.67-release.jar
+          - name: When Dungeons Arise 2.1.64
+            neoforge: 21.1.248
+            mods: 6078710/DungeonsArise-1.21.x-2.1.64-release.jar
+          - name: Oldest optional mods
+            neoforge: 21.1.248
+            mods: >-
+              7150870/DungeonsArise-1.21.1-2.1.68-release.jar
+              6833966/born_in_chaos_[Neoforge]_1.21.1_1.7.2.jar
+              7436215/incontrol-1.21-10.2.6.jar
+              8893490/geckolib-neoforge-1.21.1-4.9.3.jar
+          - name: Born in Chaos 1.7.4
+            neoforge: 21.1.248
+            mods: >-
+              7150870/DungeonsArise-1.21.1-2.1.68-release.jar
+              7366499/born_in_chaos_[Neoforge]_1.21.1_1.7.4.jar
+              8893490/geckolib-neoforge-1.21.1-4.9.3.jar
+          - name: Bosses'Rise 1.0.9
+            neoforge: 21.1.248
+            mods: >-
+              7150870/DungeonsArise-1.21.1-2.1.68-release.jar
+              6909719/bossesrise-1.21.1-neoforge-1.0.9.jar
+              8893490/geckolib-neoforge-1.21.1-4.9.3.jar
+          - name: Bosses'Rise 2.0.12
+            neoforge: 21.1.248
+            mods: >-
+              7150870/DungeonsArise-1.21.1-2.1.68-release.jar
+              7822334/block_factorys_bosses-2.0.12-neo-1.21.1.jar
+              8893490/geckolib-neoforge-1.21.1-4.9.3.jar
+          - name: Newest optional mods
+            neoforge: 21.1.268
+            mods: >-
+              7150870/DungeonsArise-1.21.1-2.1.68-release.jar
+              8268280/born_in_chaos_[Neoforge]_1.21.1_1.7.6.jar
+              8123167/block_factorys_bosses-2.1.2-neo-1.21.1.jar
+              10471864/incontrol-1.21-10.5.0.jar
+              9939003/geckolib-neoforge-1.21.1-4.9.6.jar
+          - name: Terralith, Tectonic and Oh The Biomes We've Gone mixed in
+            neoforge: 21.1.268
+            extra: "#minecraft:is_forest,#minecraft:is_overworld,terralith:moonlight_valley"
+            mods: >-
+              7150870/DungeonsArise-1.21.1-2.1.68-release.jar
+              8222737/Terralith_1.21.x_v2.6.2.jar
+              8855043/tectonic-3.0.28-neoforge-21.1.jar
+              9170709/lithostitched-1.8.1-neoforge-21.1.jar
+              9839882/Oh-The-Biomes-Weve-Gone-NeoForge-2.6.4.jar
+              9113612/Corgilib-NeoForge-1.21.1-5.0.0.10.jar
+              9467823/Oh-The-Trees-Youll-Grow-neoforge-1.21.1-5.3.6.jar
+              6054947/TerraBlender-neoforge-1.21.1-4.1.0.8.jar
+              9939003/geckolib-neoforge-1.21.1-4.9.6.jar
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/download-artifact@v4
+        with:
+          name: mod
+          path: mod
+      - name: Boot and use the dungeon
+        env:
+          EXTRA_BIOMES: ${{ matrix.extra }}
+          MODS: ${{ matrix.mods }}
+        run: |
+          read -ra mods <<< "$MODS"
+          python3 tools/ci/boot_server.py ${{ matrix.neoforge }} mod/dungeonworld-*.jar "${mods[@]}"

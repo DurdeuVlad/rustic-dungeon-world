@@ -10,6 +10,28 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(21)
 }
 
+// ./gradlew runClient / runServer. Put other mods' jars in runs/<name>/mods to test beside them.
+// Join a server with: -PmcUser=Name -PmcServer=127.0.0.1:25565 -PmcDir=clientB
+runs {
+    configureEach {
+        modSource sourceSets.main
+    }
+    client {
+        if (project.hasProperty('mcDir')) {
+            workingDirectory = file("runs/${project.mcDir}")
+        }
+        if (project.hasProperty('mcUser')) {
+            arguments.addAll '--username', project.mcUser
+        }
+        if (project.hasProperty('mcServer')) {
+            arguments.addAll '--quickPlayMultiplayer', project.mcServer
+        }
+    }
+    server {
+        arguments.add '--nogui'
+    }
+}
+
 dependencies {
     implementation "net.neoforged:neoforge:${neo_version}"
 

@@ -1,46 +1,30 @@
-/*
- * Decompiled with CFR 0.152.
- * 
- * Could not load the following classes:
- *  com.mojang.logging.LogUtils
- *  net.minecraft.network.chat.Component
- *  net.minecraft.server.MinecraftServer
- *  net.minecraft.server.level.ServerPlayer
- *  net.minecraft.world.level.storage.LevelResource
- *  net.neoforged.neoforge.common.ModConfigSpec
- *  net.neoforged.neoforge.common.ModConfigSpec$BooleanValue
- *  net.neoforged.neoforge.common.ModConfigSpec$Builder
- *  net.neoforged.neoforge.common.ModConfigSpec$ConfigValue
- *  net.neoforged.neoforge.common.ModConfigSpec$EnumValue
- *  net.neoforged.neoforge.common.ModConfigSpec$IntValue
- *  net.neoforged.neoforge.event.server.ServerAboutToStartEvent
- *  net.neoforged.neoforge.event.tick.ServerTickEvent$Post
- *  org.slf4j.Logger
- */
 package com.dwurdy.dungeonworld;
 
 import com.mojang.logging.LogUtils;
-import com.dwurdy.dungeonworld.DungeonWorld;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.file.CopyOption;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
-import java.nio.file.OpenOption;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardCopyOption;
-import java.nio.file.attribute.FileAttribute;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Properties;
 import java.util.UUID;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -50,90 +34,87 @@ import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 
+/**
+ * Weekly reset of the dungeon dimension. The world files can only be swapped while no level is
+ * loaded, so the reset itself always happens in {@link #beforeStart}. When it falls due on a running
+ * server, the {@code whenDue} setting decides between waiting for the next restart and stopping the
+ * server right away (for hosts that start it again by themselves).
+ */
 public final class WeeklyReset {
+    /** What to do when the reset time passes while the server is running. */
+    public enum WhenDue {
+        NEXT_RESTART, STOP_SERVER
+    }
+
+    /** Outcome of {@code /dungeonworld reset now}. */
+    public enum Request {
+        FAILED, NEXT_START, STOPPING
+    }
+
     private static final Logger LOG = LogUtils.getLogger();
+    private static final String SYSTEM_ZONE = "system";
+    private static final Pattern ARCHIVE = Pattern.compile("(\\d+)-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}");
     static final ModConfigSpec SPEC;
     static final ModConfigSpec.BooleanValue ENABLED;
+    static final ModConfigSpec.EnumValue<WhenDue> WHEN_DUE;
     static final ModConfigSpec.ConfigValue<String> ZONE;
     static final ModConfigSpec.EnumValue<DayOfWeek> DAY;
     static final ModConfigSpec.IntValue HOUR;
+    static final ModConfigSpec.IntValue KEEP_BACKUPS;
     private static long completedAt;
     private static long generation;
-    private static boolean pending;
+    private static boolean stopping;
+    private static boolean announcedDue;
     private static boolean warnedFive;
     private static boolean warnedOne;
-    private static Path worldRoot;
+
+    private WeeklyReset() {
+    }
 
     public static long generation() {
         return generation;
     }
 
+    /** True while the server is on its way down for a reset; portals don't let anyone in then. */
     public static boolean pending() {
-        return pending;
+        return stopping;
     }
 
-    public static String describeNext() {
-        try {
-            Instant next = next(Instant.now(), ZoneId.of(ZONE.get()), DAY.get(), HOUR.get());
-            return next.toString();
-        } catch (Exception e) {
-            return "unknown";
-        }
-    }
-
-    /** Operator-triggered reset: returns players, writes the restart request, halts. */
-    public static boolean requestNow(MinecraftServer server) {
-        if (!enabled(server) || pending) {
-            return false;
-        }
-        pending = true;
+    /** One line on the schedule for {@code /dungeonworld reset}. */
+    public static Component describe(MinecraftServer server) {
+        ZoneId zone = zone();
         Instant now = Instant.now();
-        for (ServerPlayer p : List.copyOf(server.getPlayerList().getPlayers())) {
-            if (DungeonWorld.data(p).getLong("endsAt") > 0L || p.level().dimension().equals(DungeonWorld.DIMENSION)) {
-                DungeonWorld.finish(p, "Weekly dungeon reset: returned to your entrance portal.", Math.min(now.toEpochMilli(), DungeonWorld.data(p).getLong("endsAt") > 0L ? DungeonWorld.data(p).getLong("endsAt") : now.toEpochMilli()));
-            }
-            if (p.level().dimension().equals(DungeonWorld.DIMENSION)) {
-                pending = false;
-                LOG.error("Weekly reset delayed: failed to return player {}", p.getGameProfile().getName());
-                return false;
-            }
+        if (completedAt == 0L && Files.exists(stateFile(server)) || scheduled(server) && due(now, zone) > completedAt) {
+            return Component.translatable("dungeonworld.reset.waiting");
         }
-        // Mark the reset as due so beforeStart archives the dimension on next boot;
-        // without this the server restarts but the dungeon world survives untouched.
-        try {
-            Path root = server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
-            Path stateFile = root.resolve("data/rustic-dungeon-reset.properties");
-            Properties state = new Properties();
-            if (Files.exists(stateFile)) {
-                try (InputStream in = Files.newInputStream(stateFile)) {
-                    state.load(in);
-                }
-            }
-            state.setProperty("completedAt", "0");
-            if (!state.containsKey("generation")) {
-                state.setProperty("generation", Long.toString(generation));
-            }
-            Files.createDirectories(stateFile.getParent());
-            Path temp = stateFile.resolveSibling(stateFile.getFileName() + ".tmp");
-            try (OutputStream out = Files.newOutputStream(temp)) {
-                state.store(out, "Dungeon reset schedule, real UTC epoch milliseconds");
-            }
-            Files.move(temp, stateFile, StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            pending = false;
-            LOG.error("Manual reset failed: cannot mark reset in state file", e);
-            return false;
+        if (!scheduled(server)) {
+            return Component.translatable("dungeonworld.reset.off");
+        }
+        String next = next(now, zone, DAY.get(), HOUR.get()).atZone(zone).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")) + " " + zone.getId();
+        return Component.translatable("dungeonworld.reset.next", next, generation);
+    }
+
+    /** Operator-triggered reset. Works with the weekly schedule turned off, and in single player. */
+    public static Request requestNow(MinecraftServer server) {
+        if (stopping) {
+            return Request.FAILED;
+        }
+        boolean stop = server.isDedicatedServer() && WHEN_DUE.get() == WhenDue.STOP_SERVER;
+        if (stop && !returnPlayers(server)) {
+            return Request.FAILED;
         }
         try {
-            Files.writeString(server.getServerDirectory().resolve(".dungeon-world-restart-request"), "manual-dungeon-reset\n");
+            // completedAt = 0 marks the reset as due whatever the schedule says.
+            save(stateFile(server), 0L, generation);
+            completedAt = 0L;
+            if (stop) {
+                stopServer(server, "manual-dungeon-reset");
+            }
         } catch (IOException e) {
-            pending = false;
-            LOG.error("Manual reset failed: cannot write restart request", e);
-            return false;
+            LOG.error("Manual dungeon reset failed: cannot write the reset files", e);
+            return Request.FAILED;
         }
-        broadcast(server, "Manual dungeon reset: the server is restarting. Reconnect shortly.");
-        server.halt(false);
-        return true;
+        return stop ? Request.STOPPING : Request.NEXT_START;
     }
 
     static Instant latest(Instant now, ZoneId zone, DayOfWeek day, int hour) {
@@ -147,142 +128,253 @@ public final class WeeklyReset {
     }
 
     static Instant next(Instant now, ZoneId zone, DayOfWeek day, int hour) {
-        return WeeklyReset.latest(now, zone, day, hour).atZone(zone).plusWeeks(1L).toInstant();
+        return latest(now, zone, day, hour).atZone(zone).plusWeeks(1L).toInstant();
     }
 
-    private static boolean enabled(MinecraftServer server) {
-        return (Boolean)ENABLED.get() != false && server.isDedicatedServer();
+    private static long due(Instant now, ZoneId zone) {
+        return latest(now, zone, DAY.get(), HOUR.get()).toEpochMilli();
+    }
+
+    static ZoneId zone() {
+        String id = ZONE.get();
+        return id.equalsIgnoreCase(SYSTEM_ZONE) ? ZoneId.systemDefault() : ZoneId.of(id);
+    }
+
+    private static boolean scheduled(MinecraftServer server) {
+        return ENABLED.get() && server.isDedicatedServer();
+    }
+
+    private static Path root(MinecraftServer server) {
+        return server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
+    }
+
+    private static Path stateFile(MinecraftServer server) {
+        return root(server).resolve("data/rustic-dungeon-reset.properties");
     }
 
     static void beforeStart(ServerAboutToStartEvent event) {
         MinecraftServer server = event.getServer();
-        warnedOne = false;
+        stopping = false;
+        announcedDue = false;
         warnedFive = false;
-        pending = false;
-        completedAt = 0L;
+        warnedOne = false;
         generation = 0L;
-        if (!WeeklyReset.enabled(server)) {
+        long due = due(Instant.now(), zone());
+        completedAt = due;
+        Path file = stateFile(server);
+        boolean known = Files.exists(file);
+        if (!known && !scheduled(server)) {
             return;
         }
+        // A problem here must never keep the world from starting: skip the reset and try again next time.
         try {
-            worldRoot = server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
-            Path stateFile = worldRoot.resolve("data/rustic-dungeon-reset.properties");
-            Properties state = new Properties();
-            long due = WeeklyReset.latest(Instant.now(), ZoneId.of((String)ZONE.get()), (DayOfWeek)DAY.get(), (Integer)HOUR.get()).toEpochMilli();
-            if (Files.exists(stateFile, new LinkOption[0])) {
-                try (InputStream in = Files.newInputStream(stateFile, new OpenOption[0]);){
-                    state.load(in);
-                }
-                completedAt = Long.parseLong(state.getProperty("completedAt"));
-                generation = Long.parseLong(state.getProperty("generation", "0"));
-                if (completedAt < due) {
-                    Path archive = WeeklyReset.archiveDimension(worldRoot, due);
+            if (known) {
+                Properties state = load(file);
+                generation = number(state, "generation", 0L);
+                completedAt = number(state, "completedAt", due);
+                if (completedAt == 0L || scheduled(server) && completedAt < due) {
+                    Path archive = archiveDimension(root(server), System.currentTimeMillis());
                     completedAt = due;
-                    LOG.info("Dungeon weekly reset completed; generation {}, archive {}", (++generation), (Object)archive);
+                    ++generation;
+                    LOG.info("Dungeon reset completed; generation {}, old dimension kept in {}", generation, archive);
+                    pruneArchives(root(server), KEEP_BACKUPS.get());
                 }
-            } else {
-                completedAt = due;
             }
-            state.setProperty("completedAt", Long.toString(completedAt));
-            state.setProperty("generation", Long.toString(generation));
-            Files.createDirectories(stateFile.getParent(), new FileAttribute[0]);
-            Path temp = stateFile.resolveSibling(String.valueOf(stateFile.getFileName()) + ".tmp");
-            try (OutputStream out = Files.newOutputStream(temp, new OpenOption[0]);){
-                state.store(out, "Dungeon reset schedule, real UTC epoch milliseconds");
-            }
-            Files.move(temp, stateFile, StandardCopyOption.REPLACE_EXISTING);
-        }
-        catch (Exception e) {
-            throw new IllegalStateException("Cannot safely prepare the weekly dungeon reset", e);
+            save(file, completedAt, generation);
+        } catch (IOException e) {
+            LOG.error("Dungeon reset skipped, the dungeon world stays as it is. Will try again on the next start", e);
         }
     }
 
-    static Path archiveDimension(Path root, long due) throws IOException {
-        Path target = (root = root.toAbsolutePath().normalize()).resolve("dimensions/dungeonworld/dungeon").normalize();
+    private static Properties load(Path file) throws IOException {
+        Properties state = new Properties();
+        try (InputStream in = Files.newInputStream(file)) {
+            state.load(in);
+        } catch (IllegalArgumentException e) {
+            LOG.warn("Dungeon reset state in {} is damaged, starting a new schedule", file);
+        }
+        return state;
+    }
+
+    static long number(Properties state, String key, long fallback) {
+        try {
+            return Long.parseLong(state.getProperty(key, "").trim());
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
+
+    private static void save(Path file, long completed, long resets) throws IOException {
+        Properties state = new Properties();
+        state.setProperty("completedAt", Long.toString(completed));
+        state.setProperty("generation", Long.toString(resets));
+        Files.createDirectories(file.getParent());
+        Path temp = file.resolveSibling(file.getFileName() + ".tmp");
+        try (OutputStream out = Files.newOutputStream(temp)) {
+            state.store(out, "Dungeon reset schedule, real UTC epoch milliseconds");
+        }
+        Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    static Path archiveDimension(Path worldRoot, long stamp) throws IOException {
+        Path root = worldRoot.toAbsolutePath().normalize();
+        Path target = root.resolve("dimensions/dungeonworld/dungeon").normalize();
         if (!target.startsWith(root.resolve("dimensions"))) {
             throw new IOException("Dimension path escaped the world");
         }
         if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
             return null;
         }
-        if (Files.isSymbolicLink(target) || !target.toRealPath(new LinkOption[0]).startsWith(root.toRealPath(new LinkOption[0]).resolve("dimensions"))) {
+        if (Files.isSymbolicLink(target) || !target.toRealPath().startsWith(root.toRealPath().resolve("dimensions"))) {
             throw new IOException("Refusing to reset a dimension outside the world or through a symlink");
         }
         Path backups = root.resolve("dungeon-world-backups");
-        Files.createDirectories(backups, new FileAttribute[0]);
-        if (!backups.toRealPath(new LinkOption[0]).startsWith(root.toRealPath(new LinkOption[0]))) {
+        Files.createDirectories(backups);
+        if (!backups.toRealPath().startsWith(root.toRealPath())) {
             throw new IOException("Backup path escaped the world");
         }
-        Path destination = backups.resolve(due + "-" + String.valueOf(UUID.randomUUID()));
-        Files.move(target, destination, new CopyOption[0]);
+        Path destination = backups.resolve(stamp + "-" + UUID.randomUUID());
+        Files.move(target, destination);
         return destination;
     }
 
+    /** Deletes the oldest archived dimensions, only touching folders named the way {@link #archiveDimension} names them. */
+    static void pruneArchives(Path worldRoot, int keep) {
+        Path backups = worldRoot.resolve("dungeon-world-backups");
+        if (keep < 0 || !Files.isDirectory(backups, LinkOption.NOFOLLOW_LINKS)) {
+            return;
+        }
+        try (Stream<Path> entries = Files.list(backups)) {
+            List<Path> old = entries
+                .filter(path -> ARCHIVE.matcher(path.getFileName().toString()).matches() && Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS))
+                .sorted(Comparator.comparingLong(WeeklyReset::stamp).reversed())
+                .skip(keep)
+                .toList();
+            for (Path path : old) {
+                deleteTree(path);
+                LOG.info("Deleted old dungeon backup {}", path);
+            }
+        } catch (IOException e) {
+            LOG.warn("Could not delete old dungeon backups in {}", backups, e);
+        }
+    }
+
+    private static long stamp(Path archive) {
+        String name = archive.getFileName().toString();
+        return Long.parseLong(name.substring(0, name.indexOf('-')));
+    }
+
+    private static void deleteTree(Path root) throws IOException {
+        Files.walkFileTree(root, new SimpleFileVisitor<>() {
+            @Override
+            public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) throws IOException {
+                Files.delete(file);
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult postVisitDirectory(Path directory, IOException error) throws IOException {
+                if (error != null) {
+                    throw error;
+                }
+                Files.delete(directory);
+                return FileVisitResult.CONTINUE;
+            }
+        });
+    }
+
     static void tick(ServerTickEvent.Post event) {
-        ZoneId zone;
         MinecraftServer server = event.getServer();
-        if (!WeeklyReset.enabled(server) || pending || server.getTickCount() % 20 != 0) {
+        if (stopping || server.getTickCount() % 20 != 0 || !scheduled(server)) {
             return;
         }
         Instant now = Instant.now();
-        long due = WeeklyReset.latest(now, zone = ZoneId.of((String)ZONE.get()), (DayOfWeek)DAY.get(), (Integer)HOUR.get()).toEpochMilli();
-        if (due > completedAt) {
-            pending = true;
-            for (ServerPlayer p : List.copyOf(server.getPlayerList().getPlayers())) {
-                if (DungeonWorld.data(p).getLong("endsAt") > 0L || p.level().dimension().equals(DungeonWorld.DIMENSION)) {
-                    DungeonWorld.finish(p, "Weekly dungeon reset: returned to your entrance portal.", Math.min(now.toEpochMilli(), DungeonWorld.data(p).getLong("endsAt") > 0L ? DungeonWorld.data(p).getLong("endsAt") : now.toEpochMilli()));
+        ZoneId zone = zone();
+        boolean stop = WHEN_DUE.get() == WhenDue.STOP_SERVER;
+        if (due(now, zone) > completedAt) {
+            if (!stop) {
+                if (!announcedDue) {
+                    announcedDue = true;
+                    LOG.info("Dungeon reset is due and will run on the next server start");
+                    broadcast(server, "due");
                 }
-                if (!p.level().dimension().equals(DungeonWorld.DIMENSION)) continue;
-                pending = false;
-                LOG.error("Weekly reset delayed: failed to return player {}", (Object)p.getGameProfile().getName());
                 return;
             }
-            try {
-                Files.writeString(server.getServerDirectory().resolve(".dungeon-world-restart-request"), (CharSequence)"weekly-dungeon-reset\n", new OpenOption[0]);
+            if (returnPlayers(server)) {
+                try {
+                    stopServer(server, "weekly-dungeon-reset");
+                } catch (IOException e) {
+                    LOG.error("Weekly reset delayed: cannot write restart request", e);
+                }
             }
-            catch (IOException e) {
-                pending = false;
-                LOG.error("Weekly reset delayed: cannot write restart request", (Throwable)e);
-                return;
-            }
-            WeeklyReset.broadcast(server, "Weekly dungeon reset: the server is restarting. Reconnect shortly.");
-            server.halt(false);
             return;
         }
-        long seconds = Duration.between(now, WeeklyReset.next(now, zone, (DayOfWeek)DAY.get(), (Integer)HOUR.get())).getSeconds();
+        if (!stop) {
+            return;
+        }
+        long seconds = Duration.between(now, next(now, zone, DAY.get(), HOUR.get())).getSeconds();
         if (seconds > 300L) {
             warnedOne = false;
             warnedFive = false;
         }
         if (seconds <= 300L && !warnedFive) {
             warnedFive = true;
-            WeeklyReset.broadcast(server, "Weekly dungeon reset and server restart in 5 minutes. Dungeon terrain, loot, items and corpses will reset.");
+            broadcast(server, "warn5");
         }
         if (seconds <= 60L && !warnedOne) {
             warnedOne = true;
-            WeeklyReset.broadcast(server, "Weekly dungeon reset and server restart in 1 minute. Players will return to their entrance portals.");
+            broadcast(server, "warn1");
         }
     }
 
-    private static void broadcast(MinecraftServer server, String text) {
-        server.getPlayerList().broadcastSystemMessage((Component)Component.literal((String)text), false);
+    /** Ends every running expedition. False if someone could not be moved out. */
+    private static boolean returnPlayers(MinecraftServer server) {
+        long now = System.currentTimeMillis();
+        for (ServerPlayer p : List.copyOf(server.getPlayerList().getPlayers())) {
+            long endsAt = DungeonWorld.data(p).getLong("endsAt");
+            if (endsAt > 0L || DungeonWorld.dungeon(p.level())) {
+                DungeonWorld.finish(p, Component.translatable("dungeonworld.run.reset"), endsAt > 0L ? Math.min(now, endsAt) : now);
+            }
+            if (DungeonWorld.dungeon(p.level())) {
+                LOG.error("Dungeon reset delayed: failed to return player {}", p.getGameProfile().getName());
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static void stopServer(MinecraftServer server, String reason) throws IOException {
+        Files.writeString(server.getServerDirectory().resolve(".dungeon-world-restart-request"), reason + "\n");
+        stopping = true;
+        broadcast(server, "stopping");
+        server.halt(false);
+    }
+
+    private static void broadcast(MinecraftServer server, String key) {
+        server.getPlayerList().broadcastSystemMessage(Component.translatable("dungeonworld.reset." + key), false);
+    }
+
+    private static boolean validZone(Object value) {
+        if (!(value instanceof String id)) {
+            return false;
+        }
+        try {
+            return id.equalsIgnoreCase(SYSTEM_ZONE) || ZoneId.of(id) != null;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
-        ENABLED = b.comment("Dedicated servers only. Requires a restart wrapper or panel supervisor for automatic restart.").define("enabled", true);
-        ZONE = b.define("timezone", "Europe/Bucharest", value -> {
-            try {
-                ZoneId.of(String.valueOf(value));
-                return true;
-            }
-            catch (Exception e) {
-                return false;
-            }
-        });
-        DAY = b.defineEnum("day", (Enum)DayOfWeek.MONDAY);
+        ENABLED = b.comment("Reset the dungeon dimension every week. Dedicated servers only; in single player use /dungeonworld reset now.").define("enabled", true);
+        WHEN_DUE = b.comment("What happens when the reset time passes while the server is running.",
+                "NEXT_RESTART: the dungeon resets the next time the server starts. Nothing is stopped.",
+                "STOP_SERVER: warn players, return them and stop the server right away. Only use this if your host or a script starts the server again by itself.").defineEnum("whenDue", WhenDue.NEXT_RESTART);
+        ZONE = b.comment("Time zone of the schedule: \"system\" for the time zone of the server, or a name such as \"Europe/Bucharest\".").define("timezone", SYSTEM_ZONE, WeeklyReset::validZone);
+        DAY = b.defineEnum("day", DayOfWeek.MONDAY);
         HOUR = b.defineInRange("hour", 5, 0, 23);
+        KEEP_BACKUPS = b.comment("Old dungeon dimensions kept in <world>/dungeon-world-backups after a reset. Older ones are deleted. -1 keeps all of them.").defineInRange("keepBackups", 2, -1, 1000);
         SPEC = b.build();
     }
 }
-
