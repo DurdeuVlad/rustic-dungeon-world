@@ -62,8 +62,9 @@ jobs:
         id: meta
         run: |
           v="$(grep -E '^mod_version=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')"
+          # CurseForge search hides projects whose files are all Alpha, so alpha versions upload as Beta.
           case "$v" in
-            *alpha*) t=alpha ;;
+            *alpha*) t=beta ;;
             *beta*)  t=beta ;;
             *)       t=release ;;
           esac
