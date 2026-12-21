@@ -35,7 +35,7 @@ side="BOTH"
 [[dependencies.dungeonworld]]
 modId="dungeons_arise"
 type="required"
-versionRange="[0,)"
+versionRange="[2.1.64,)"
 side="BOTH"
 [[dependencies.dungeonworld]]
 modId="block_factorys_bosses"

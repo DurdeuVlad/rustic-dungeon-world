@@ -98,6 +98,7 @@ public final class DungeonWorld {
         NeoForge.EVENT_BUS.addListener(DungeonDayCycle::tick);
         bus.addListener(DungeonWorld::network);
         bus.addListener(DungeonWorld::creativeTab);
+        bus.addListener(OlderModVersions::addPacks);
         NeoForge.EVENT_BUS.addListener(DungeonWorldCommands::register);
         NeoForge.EVENT_BUS.addListener(DungeonWorld::tick);
         NeoForge.EVENT_BUS.addListener(DungeonWorld::clonePlayer);

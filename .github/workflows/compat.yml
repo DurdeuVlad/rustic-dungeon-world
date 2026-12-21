@@ -75,14 +75,19 @@ jobs:
               8123167/block_factorys_bosses-2.1.2-neo-1.21.1.jar
               10471864/incontrol-1.21-10.5.0.jar
               9939003/geckolib-neoforge-1.21.1-4.9.6.jar
-          - name: Terralith, Tectonic and Oh The Biomes We've Gone mixed in
+          - name: Terralith and Tectonic mixed in
             neoforge: 21.1.268
-            extra: "#minecraft:is_forest,#minecraft:is_overworld,terralith:moonlight_valley"
+            extra: "#minecraft:is_overworld,terralith:moonlight_valley"
             mods: >-
               7150870/DungeonsArise-1.21.1-2.1.68-release.jar
               8222737/Terralith_1.21.x_v2.6.2.jar
               8855043/tectonic-3.0.28-neoforge-21.1.jar
               9170709/lithostitched-1.8.1-neoforge-21.1.jar
+          - name: Oh The Biomes We've Gone mixed in
+            neoforge: 21.1.268
+            extra: "#minecraft:is_overworld,biomeswevegone:sakura_grove"
+            mods: >-
+              7150870/DungeonsArise-1.21.1-2.1.68-release.jar
               9839882/Oh-The-Biomes-Weve-Gone-NeoForge-2.6.4.jar
               9113612/Corgilib-NeoForge-1.21.1-5.0.0.10.jar
               9467823/Oh-The-Trees-Youll-Grow-neoforge-1.21.1-5.3.6.jar
