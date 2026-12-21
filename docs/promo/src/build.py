@@ -37,7 +37,7 @@ cards=[
  ('10-bosses',F(R+'dw_13_dragon_tower_a.png',"Bosses' Rise towers","With Bosses' Rise installed, its Dragon Tower, Yeti Hideout, Kraken Ship, Sandworm Nest and Underworld Arena join the world.")),
  ('11-chaos',F(R+'dw_14_dark_tower.png',"Born in Chaos","With Born in Chaos installed, 31 of its structures join in: dark towers, graves, clown caravans and the Infernal Pumpkin.")),
  ('12-fight',F(R+'dw_16_mobs.png',"Everything inside wants you dead","Survival rules, structure mobs and a clock. Plan your route before the timer runs out.")),
- ('13-zone',F(R+'dw_17_extraction_zone.png',"Find an extraction zone","Glowing pads appear about once per 64 chunks. They are the way out with your loot; dying or running out of time also ends the run.",zoom=1.3,focus="55% 70%")),
+ ('13-zone',F(R+'dw_17_extraction_zone_fixed.png',"Find an extraction zone","Glowing pads appear about once per 64 chunks. They are the way out with your loot; dying or running out of time also ends the run.",zoom=1.15,focus="45% 55%")),
  ('14-extracting',F(R+'dw_18_extracting.png',"Hold the zone for 60 seconds","Stand inside the marked area while the countdown runs. Step off and it starts over.",zoom=1.2,focus="50% 85%")),
  ('15-cooldown',F(R+'dw_20_cooldown_b.png',"Back home, then a cooldown","Extraction returns you to your own portal. The next run opens four hours later.",zoom=1.1,focus="50% 60%")),
  ('16-loop',loop),
