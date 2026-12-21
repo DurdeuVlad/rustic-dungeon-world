@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Extraction zones did nothing: the `extraction_zone` structure template still named the 1.0.0 block id `rustic_dungeon_world:extraction_marker`, so the game dropped the marker block when placing the pad and no extraction could start. The template now uses `dungeonworld:extraction_marker`. Existing pads in a world stay broken until the next weekly reset regenerates the dimension.
+
 ## 1.1.0 - 2026-11-13
 
 First public release. Minecraft 1.21.1, NeoForge 21.1.248+, Java 21. MIT licensed.
