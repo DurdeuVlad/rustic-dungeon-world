@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1 - 2026-12-21
+
+### Changed
+- The extraction marker has its own texture: a steel-framed green pad with arrows pointing up, so players can see where to leave the dungeon. It used to borrow lime glazed terracotta. The block id is unchanged.
+- The NeoForge mod list now shows a Dungeon World logo (#4).
+
 ## 1.2.0 - 2026-12-21
 
 ### Fixed
