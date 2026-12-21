@@ -1,0 +1,72 @@
+[
+ {
+  "file": "01-world.jpg",
+  "title": "A whole dimension of its own",
+  "description": "Overworld-style terrain from 58 dedicated biomes, from crimson forests to deserts and basalt deltas, under an orange sky."
+ },
+ {
+  "file": "02-airship.jpg",
+  "title": "Heavenly Conqueror",
+  "description": "Sky structures too: airships and the Mechanical Nest hang over the landscape."
+ },
+ {
+  "file": "03-coliseum.jpg",
+  "title": "Coliseum",
+  "description": "Every When Dungeons Arise structure is in the pool. No vanilla structures dilute it."
+ },
+ {
+  "file": "04-thornborn.jpg",
+  "title": "Thornborn Towers",
+  "description": "Terrain features like basalt columns are kept out of structure footprints, so big dungeons generate whole."
+ },
+ {
+  "file": "05-nest.jpg",
+  "title": "40 When Dungeons Arise structures",
+  "description": "The Mechanical Nest, Keep Kayra, Illager Fort, Coliseum, Thornborn Towers and more, with a dungeon roughly every 24 chunks."
+ },
+ {
+  "file": "06-fort.jpg",
+  "title": "Illager Fort",
+  "description": "Illager forts, bandit villages and corsair ships wait in the crimson forests."
+ },
+ {
+  "file": "07-bosses.jpg",
+  "title": "Bosses' Rise towers",
+  "description": "With Bosses' Rise installed, its Dragon Tower, Yeti Hideout, Kraken Ship, Sandworm Nest and Underworld Arena join the world."
+ },
+ {
+  "file": "08-chaos.jpg",
+  "title": "Born in Chaos",
+  "description": "With Born in Chaos installed, 31 of its structures join in: dark towers, graves, clown caravans and the Infernal Pumpkin."
+ },
+ {
+  "file": "09-fight.jpg",
+  "title": "Everything inside wants you dead",
+  "description": "Survival rules, structure mobs and a clock. Plan your route before the timer runs out."
+ },
+ {
+  "file": "10-portal.jpg",
+  "title": "A portal to the dungeon world",
+  "description": "Operators build crying-obsidian portals in the overworld with one command. Players walk in to start an expedition."
+ },
+ {
+  "file": "11-enter.jpg",
+  "title": "One hour on the clock",
+  "description": "Your expedition starts the moment you arrive. The timer counts real time and keeps running while you are offline."
+ },
+ {
+  "file": "12-zone.jpg",
+  "title": "Find an extraction zone",
+  "description": "Glowing pads appear about once per 64 chunks. They are the way out with your loot; dying or running out of time also ends the run."
+ },
+ {
+  "file": "13-extracting.jpg",
+  "title": "Hold the zone for 60 seconds",
+  "description": "Stand inside the marked area while the countdown runs. Step off and it starts over."
+ },
+ {
+  "file": "14-cooldown.jpg",
+  "title": "Back home, then a cooldown",
+  "description": "Extraction returns you to your own portal. The next run opens four hours later."
+ }
+]
