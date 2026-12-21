@@ -1,114 +1,157 @@
-/*
- * Decompiled with CFR 0.152.
- * 
- * Could not load the following classes:
- *  com.mojang.datafixers.kinds.App
- *  com.mojang.datafixers.kinds.Applicative
- *  com.mojang.datafixers.util.Pair
- *  com.mojang.serialization.MapCodec
- *  com.mojang.serialization.codecs.RecordCodecBuilder
- *  net.minecraft.core.Holder
- *  net.minecraft.core.HolderGetter
- *  net.minecraft.core.registries.Registries
- *  net.minecraft.resources.RegistryOps
- *  net.minecraft.resources.ResourceKey
- *  net.minecraft.resources.ResourceLocation
- *  net.minecraft.world.level.biome.Biome
- *  net.minecraft.world.level.biome.BiomeSource
- *  net.minecraft.world.level.biome.Climate$ParameterList
- *  net.minecraft.world.level.biome.Climate$ParameterPoint
- *  net.minecraft.world.level.biome.Climate$Sampler
- *  net.minecraft.world.level.biome.MultiNoiseBiomeSource
- *  net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList
- *  net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList$Preset
- */
 package com.dwurdy.dungeonworld;
 
-import com.mojang.datafixers.kinds.App;
-import com.mojang.datafixers.kinds.Applicative;
+import com.google.common.base.Suppliers;
 import com.mojang.datafixers.util.Pair;
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.dwurdy.dungeonworld.DungeonWorld;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
+import org.slf4j.Logger;
 
-public final class NaturalDungeonBiomeSource
-extends BiomeSource {
+/**
+ * Biome source of the dungeon dimension.
+ *
+ * <p>Land is split into Voronoi regions (96 quarts across). Each region gets one of four base biomes
+ * ({@code basalt_deltas}, {@code crimson_forest}, {@code desert}, {@code warped_forest}); the base
+ * index also drives {@link ForestTerrainMask}, so terrain and biome always agree. Oceans follow the
+ * vanilla overworld climate.
+ *
+ * <p>Biomes from other mods can be mixed in through the {@code dungeonworld:extra_biomes} biome tag
+ * (datapacks, KubeJS) and the {@code biomes.extraBiomes} config list. A region picked for an extra
+ * biome keeps the terrain shape of the base biome it replaces, and structures treat it as that base
+ * biome (see {@link #structureBiome}), so dungeons keep spawning there.
+ */
+public final class NaturalDungeonBiomeSource extends BiomeSource {
+    private static final Logger LOGGER = LogUtils.getLogger();
+    public static final TagKey<Biome> EXTRA_BIOMES_TAG = TagKey.create(Registries.BIOME, DungeonWorld.id("extra_biomes"));
     public static final MapCodec<NaturalDungeonBiomeSource> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(RegistryOps.retrieveGetter(Registries.BIOME)).apply(i, NaturalDungeonBiomeSource::new));
+
+    private final HolderGetter<Biome> biomes;
+    private final Optional<HolderSet.Named<Biome>> extraTag;
     private final List<Holder<Biome>> choices;
+    private final Holder<Biome> ocean;
     private final MultiNoiseBiomeSource terrainBiomes;
     private final List<Holder<Biome>> landChoices;
+    // Resolved on first use: biome tags are bound after the dimension is decoded, before chunks generate.
+    private final Supplier<Extras> extras = Suppliers.memoize(this::resolveExtras);
 
-    private NaturalDungeonBiomeSource(HolderGetter<Biome> biomes) {
-        Climate.ParameterList<Holder<Biome>> vanilla = (Climate.ParameterList<Holder<Biome>>)(Climate.ParameterList<?>)MultiNoiseBiomeSourceParameterList.knownPresets().get(MultiNoiseBiomeSourceParameterList.Preset.OVERWORLD);
-        TreeSet<String> names = new TreeSet<String>();
-        names.addAll(List.of("crimson_forest", "warped_forest", "basalt_deltas", "desert", "ocean"));
-        this.choices = names.stream().map(name -> (Holder<Biome>)biomes.getOrThrow(ResourceKey.create(Registries.BIOME, DungeonWorld.id(name)))).toList();
-        this.terrainBiomes = MultiNoiseBiomeSource.createFromList(new Climate.ParameterList<Holder<Biome>>(vanilla.values().stream().map(pair -> Pair.of(pair.getFirst(), (Holder<Biome>)biomes.getOrThrow(ResourceKey.create(Registries.BIOME, DungeonWorld.id(((ResourceKey<Biome>)pair.getSecond()).location().getPath()))))).toList()));
-        this.landChoices = this.choices.stream().filter(b -> !NaturalDungeonBiomeSource.terrainBound(((ResourceKey)b.unwrapKey().orElseThrow()).location().getPath())).toList();
+    private record Extras(List<Holder<Biome>> biomes, int chancePercent) {
     }
 
+    @SuppressWarnings("unchecked")
+    private NaturalDungeonBiomeSource(HolderGetter<Biome> biomes) {
+        this.biomes = biomes;
+        this.extraTag = biomes.get(EXTRA_BIOMES_TAG);
+        Climate.ParameterList<Holder<Biome>> vanilla = (Climate.ParameterList<Holder<Biome>>) (Climate.ParameterList<?>) MultiNoiseBiomeSourceParameterList.knownPresets().get(MultiNoiseBiomeSourceParameterList.Preset.OVERWORLD);
+        TreeSet<String> names = new TreeSet<>(List.of("crimson_forest", "warped_forest", "basalt_deltas", "desert", "ocean"));
+        this.choices = names.stream().map(name -> (Holder<Biome>) biomes.getOrThrow(ResourceKey.create(Registries.BIOME, DungeonWorld.id(name)))).toList();
+        this.ocean = this.choices.stream().filter(b -> path(b).equals("ocean")).findFirst().orElseThrow();
+        this.terrainBiomes = MultiNoiseBiomeSource.createFromList(new Climate.ParameterList<>(vanilla.values().stream().map(pair -> Pair.of(pair.getFirst(), (Holder<Biome>) biomes.getOrThrow(ResourceKey.create(Registries.BIOME, DungeonWorld.id(((ResourceKey<Biome>) pair.getSecond()).location().getPath()))))).toList()));
+        this.landChoices = this.choices.stream().filter(b -> !terrainBound(path(b))).toList();
+    }
+
+    @Override
     protected MapCodec<? extends BiomeSource> codec() {
         return CODEC;
     }
 
+    @Override
     protected Stream<Holder<Biome>> collectPossibleBiomes() {
-        return this.choices.stream();
+        return Stream.concat(this.choices.stream(), this.extras.get().biomes().stream());
     }
 
+    @Override
     public Holder<Biome> getNoiseBiome(int x, int y, int z, Climate.Sampler sampler) {
-        Holder terrain = this.terrainBiomes.getNoiseBiome(x, y, z, sampler);
-        if (((ResourceKey)terrain.unwrapKey().orElseThrow()).location().getPath().contains("ocean")) {
-            return this.choices.stream().filter(b -> ((ResourceKey)b.unwrapKey().orElseThrow()).location().getPath().equals("ocean")).findFirst().orElseThrow();
+        Holder<Biome> base = this.structureBiome(x, y, z, sampler);
+        if (base == this.ocean) {
+            return base;
         }
-        return this.landChoices.get(NaturalDungeonBiomeSource.regionIndex(x, z, this.landChoices.size()));
+        Extras extra = this.extras.get();
+        int slot = DungeonRegionLayout.extraSlot(x, z, extra.chancePercent(), extra.biomes().size());
+        return slot < 0 ? base : extra.biomes().get(slot);
+    }
+
+    /**
+     * The biome structures see at this position: the base biome, ignoring extra biomes. Keeps the
+     * mod's own structures spawning in extra-biome regions and keeps overworld structures of other
+     * mods (which list those biomes) out of the dungeon, as before.
+     */
+    public Holder<Biome> structureBiome(int x, int y, int z, Climate.Sampler sampler) {
+        Holder<Biome> terrain = this.terrainBiomes.getNoiseBiome(x, y, z, sampler);
+        if (path(terrain).contains("ocean")) {
+            return this.ocean;
+        }
+        return this.landChoices.get(DungeonRegionLayout.regionIndex(x, z, this.landChoices.size()));
+    }
+
+    private Extras resolveExtras() {
+        Set<Holder<Biome>> found = new LinkedHashSet<>();
+        int chance = DungeonWorld.EXTRA_BIOME_CHANCE.getDefault();
+        List<?> raw = List.of();
+        try {
+            raw = DungeonWorld.EXTRA_BIOMES.get();
+            chance = DungeonWorld.EXTRA_BIOME_CHANCE.get();
+        } catch (IllegalStateException notLoaded) {
+            LOGGER.warn("Dungeon World: config not loaded yet, using no extra biomes from config", notLoaded);
+        }
+        ExtraBiomeEntries.Parsed parsed = ExtraBiomeEntries.parse(raw);
+        for (String bad : parsed.invalid()) {
+            LOGGER.warn("Dungeon World: ignoring extraBiomes entry '{}': expected modid:biome or #modid:tag", bad);
+        }
+        for (ExtraBiomeEntries.Entry entry : parsed.entries()) {
+            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(entry.namespace(), entry.path());
+            if (entry.tag()) {
+                Optional<HolderSet.Named<Biome>> tag = this.biomes.get(TagKey.create(Registries.BIOME, id));
+                if (tag.isEmpty() || tag.get().size() == 0) {
+                    LOGGER.warn("Dungeon World: extra biome tag {} is empty or unknown (is its mod installed?), skipping", entry);
+                } else {
+                    tag.get().forEach(found::add);
+                }
+            } else {
+                Optional<Holder.Reference<Biome>> biome = this.biomes.get(ResourceKey.create(Registries.BIOME, id));
+                if (biome.isEmpty()) {
+                    LOGGER.warn("Dungeon World: extra biome {} is not registered (is its mod installed?), skipping", entry);
+                } else {
+                    found.add(biome.get());
+                }
+            }
+        }
+        this.extraTag.ifPresent(tag -> tag.forEach(found::add));
+        // The dimension's own biomes are already in the base layout.
+        List<Holder<Biome>> list = new ArrayList<>(found.stream().filter(b -> b.unwrapKey().map(k -> !k.location().getNamespace().equals(DungeonWorld.ID)).orElse(false)).toList());
+        if (list.isEmpty()) {
+            LOGGER.info("Dungeon World: no extra biomes configured, using the built-in dungeon biomes");
+        } else {
+            LOGGER.info("Dungeon World: mixing {} extra biome(s) into {}% of dungeon land regions: {}", list.size(), chance, list.stream().map(b -> b.unwrapKey().map(k -> k.location().toString()).orElse("?")).toList());
+        }
+        return new Extras(List.copyOf(list), chance);
+    }
+
+    private static String path(Holder<Biome> biome) {
+        return biome.unwrapKey().orElseThrow().location().getPath();
     }
 
     private static boolean terrainBound(String name) {
         return name.contains("ocean") || name.contains("river") || name.contains("beach") || name.equals("lush_caves") || name.equals("dripstone_caves") || name.equals("deep_dark");
     }
-
-    static int regionIndex(int x, int z, int count) {
-        int cellX = Math.floorDiv(x, 96);
-        int cellZ = Math.floorDiv(z, 96);
-        double best = Double.MAX_VALUE;
-        int chosenX = cellX;
-        int chosenZ = cellZ;
-        for (int dx = -2; dx <= 2; ++dx) {
-            for (int dz = -2; dz <= 2; ++dz) {
-                double pz;
-                int cx = cellX + dx;
-                int cz = cellZ + dz;
-                double px = (double)cx * 96.0 + 12.0 + (double)NaturalDungeonBiomeSource.indexFor(cx * 32, cz * 32, 7200) / 100.0;
-                double distance = ((double)x - px) * ((double)x - px) + ((double)z - (pz = (double)cz * 96.0 + 12.0 + (double)NaturalDungeonBiomeSource.indexFor(cz * 32 + 3456, cx * 32 - 6784, 7200) / 100.0)) * ((double)z - pz);
-                if (!(distance < best)) continue;
-                best = distance;
-                chosenX = cx;
-                chosenZ = cz;
-            }
-        }
-        return NaturalDungeonBiomeSource.indexFor(chosenX * 32, chosenZ * 32, count);
-    }
-
-    static int indexFor(int x, int z, int count) {
-        long hash = (long)Math.floorDiv(x, 32) * -7046029254386353131L ^ (long)Math.floorDiv(z, 32) * -3335678366873096957L ^ 0x6A09E667F3BCC909L;
-        hash = (hash ^ hash >>> 30) * -4658895280553007687L;
-        hash = (hash ^ hash >>> 27) * -7723592293110705685L;
-        hash ^= hash >>> 31;
-        return (int)Long.remainderUnsigned(hash, count);
-    }
 }
-

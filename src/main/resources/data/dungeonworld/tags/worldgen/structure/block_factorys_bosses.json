@@ -1,10 +1,10 @@
 {
     "replace":  false,
     "values":  [
-                   "dungeonworld:block_factorys_bosses_sandworm_nest",
-                   "dungeonworld:block_factorys_bosses_dragon_tower",
-                   "dungeonworld:block_factorys_bosses_underworld_arena",
-                   "dungeonworld:block_factorys_bosses_yeti_hideout",
-                   "dungeonworld:block_factorys_bosses_kraken_ship"
+                   {"id": "dungeonworld:block_factorys_bosses_sandworm_nest", "required": false},
+                   {"id": "dungeonworld:block_factorys_bosses_dragon_tower", "required": false},
+                   {"id": "dungeonworld:block_factorys_bosses_underworld_arena", "required": false},
+                   {"id": "dungeonworld:block_factorys_bosses_yeti_hideout", "required": false},
+                   {"id": "dungeonworld:block_factorys_bosses_kraken_ship", "required": false}
                ]
 }

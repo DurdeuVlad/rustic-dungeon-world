@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "package": "com.dwurdy.dungeonworld.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["MobSunlightMixin", "BornSunlightMixin", "BornSpiritSunlightMixin", "StructureGenerationMixin", "FeatureGenerationMixin", "DungeonSurfaceSpawnMixin", "DungeonSkyTimeMixin", "DungeonSkyWriteMixin", "DungeonClimbingItemMixin", "DungeonClimbingHooksMixin", "DungeonTemplateAirMixin"],
+  "mixins": ["MobSunlightMixin", "BornSunlightMixin", "BornSpiritSunlightMixin", "StructureGenerationMixin", "FeatureGenerationMixin", "DungeonSurfaceSpawnMixin", "DungeonSkyTimeMixin", "DungeonSkyWriteMixin", "DungeonClimbingItemMixin", "DungeonClimbingHooksMixin", "DungeonTemplateAirMixin", "StructureBiomeCheckMixin"],
   "injectors": { "defaultRequire": 1 },
   "client": ["DungeonSkyColorMixin"]
 }

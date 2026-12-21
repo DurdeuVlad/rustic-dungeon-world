@@ -1,4 +1,5 @@
 {
+    "neoforge:conditions":  [{"type": "neoforge:mod_loaded", "modid": "born_in_chaos_v1"}],
     "placement":  {
                       "salt":  9182701,
                       "spacing":  24,

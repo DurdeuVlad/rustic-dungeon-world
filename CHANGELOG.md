@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0 - unreleased
+
+### Fixed
+- The world no longer crashes on load without Bosses'Rise. Bosses'Rise and Born in Chaos structures, structure sets, structure tag entries and Born in Chaos chest loot now load only when those mods are installed (NeoForge `mod_loaded` conditions). Reported on CurseForge by Oshanz.
+- The When Dungeons Arise Illager Corsair copy exceeded vanilla's jigsaw size limit (128 plus 12 terrain padding). It only loaded because Bosses'Rise raises that limit for every mod. It now uses `terrain_adaptation: none`, matching When Dungeons Arise's own definition.
+
+### Added
+- Mix biomes from any mod into the dungeon: `biomes.extraBiomes` and `biomes.extraBiomeChance` in `dungeonworld-common.toml`, and the `dungeonworld:extra_biomes` biome tag for datapacks and KubeJS. See the README.
+- Unit tests for the region layout, the config parser and the optional-mod data rules.
+
+
 ## 1.1.0 - 2026-11-13
 
 First public release. Minecraft 1.21.1, NeoForge 21.1.248+, Java 21. MIT licensed.
