@@ -34,10 +34,10 @@ implements DensityFunction.SimpleFunction {
             for (int dz = -2; dz <= 2; ++dz) {
                 int cx = cellX + dx;
                 int cz = cellZ + dz;
-                double px = (double)cx * 96.0 + 12.0 + (double)NaturalDungeonBiomeSource.indexFor(cx * 32, cz * 32, 7200) / 100.0;
-                double pz = (double)cz * 96.0 + 12.0 + (double)NaturalDungeonBiomeSource.indexFor(cz * 32 + 3456, cx * 32 - 6784, 7200) / 100.0;
+                double px = (double)cx * 96.0 + 12.0 + (double)DungeonRegionLayout.indexFor(cx * 32, cz * 32, 7200) / 100.0;
+                double pz = (double)cz * 96.0 + 12.0 + (double)DungeonRegionLayout.indexFor(cz * 32 + 3456, cx * 32 - 6784, 7200) / 100.0;
                 double distance = Math.hypot(x - px, z - pz);
-                int biome = NaturalDungeonBiomeSource.indexFor(cx * 32, cz * 32, 4);
+                int biome = DungeonRegionLayout.indexFor(cx * 32, cz * 32, 4);
                 if (biome == 1 || biome == 3) {
                     forest = Math.min(forest, distance);
                     continue;

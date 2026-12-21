@@ -1,4 +1,5 @@
 {
+    "neoforge:conditions":  [{"type": "neoforge:mod_loaded", "modid": "block_factorys_bosses"}],
     "type":  "block_factorys_bosses:kraken_ship",
     "start_pool":  "block_factorys_bosses:kraken_ship_seed",
     "size":  4,

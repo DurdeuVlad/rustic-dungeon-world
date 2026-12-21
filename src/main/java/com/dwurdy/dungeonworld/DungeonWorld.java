@@ -61,6 +61,8 @@ public final class DungeonWorld {
     private static final ModConfigSpec SPEC;
     public static final ModConfigSpec.IntValue RUN_SECONDS;
     public static final ModConfigSpec.IntValue COOLDOWN_SECONDS;
+    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> EXTRA_BIOMES;
+    public static final ModConfigSpec.IntValue EXTRA_BIOME_CHANCE;
 
     public DungeonWorld(IEventBus bus, ModContainer container) {
         BLOCKS.register(bus);
@@ -380,6 +382,16 @@ public final class DungeonWorld {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         RUN_SECONDS = b.comment("Real seconds per expedition; continues while offline.").defineInRange("runSeconds", 3600, 10, 86400);
         COOLDOWN_SECONDS = b.comment("Real seconds after an expedition ends before re-entry.").defineInRange("cooldownSeconds", 14400, 0, 604800);
+        b.comment("Mix biomes from other mods into the dungeon dimension.",
+                "Biomes can also be added with a datapack: add them to the biome tag dungeonworld:extra_biomes",
+                "(data/dungeonworld/tags/worldgen/biome/extra_biomes.json). Entries from both places are combined.",
+                "Changes apply to chunks generated after a restart; the weekly reset regenerates the whole dimension.").push("biomes");
+        EXTRA_BIOMES = b.comment("Biome ids (\"modid:biome\") or biome tags (\"#modid:tag\") to mix in.",
+                "Entries whose mod is not installed are skipped with a warning in the log.",
+                "Example: [\"biomesoplenty:lavender_field\", \"#c:is_jungle\"]").defineListAllowEmpty("extraBiomes", java.util.List.of(), () -> "", ExtraBiomeEntries::isString);
+        EXTRA_BIOME_CHANCE = b.comment("Percent of dungeon land regions that use one of the extra biomes instead of a built-in one.",
+                "Each region still keeps the terrain shape of the built-in biome it replaces. 0 turns extra biomes off.").defineInRange("extraBiomeChance", 35, 0, 100);
+        b.pop();
         SPEC = b.build();
     }
 

@@ -1,9 +1,15 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 - 2026-12-21
 
 ### Fixed
 - Extraction zones did nothing: the `extraction_zone` structure template still named the 1.0.0 block id `rustic_dungeon_world:extraction_marker`, so the game dropped the marker block when placing the pad and no extraction could start. The template now uses `dungeonworld:extraction_marker`. Existing pads in a world stay broken until the next weekly reset regenerates the dimension.
+- The world no longer crashes on load without Bosses'Rise. Bosses'Rise and Born in Chaos structures, structure sets, structure tag entries and Born in Chaos chest loot now load only when those mods are installed (NeoForge `mod_loaded` conditions). Reported on CurseForge by Oshanz.
+- The When Dungeons Arise Illager Corsair copy exceeded vanilla's jigsaw size limit (128 plus 12 terrain padding). It only loaded because Bosses'Rise raises that limit for every mod. It now uses `terrain_adaptation: none`, matching When Dungeons Arise's own definition.
+
+### Added
+- Mix biomes from any mod into the dungeon: `biomes.extraBiomes` and `biomes.extraBiomeChance` in `dungeonworld-common.toml`, and the `dungeonworld:extra_biomes` biome tag for datapacks and KubeJS. See the README.
+- Unit tests for the region layout, the config parser and the optional-mod data rules.
 
 ## 1.1.0 - 2026-11-13
 
