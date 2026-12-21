@@ -43,7 +43,7 @@ Most structure mods scatter dungeons across the overworld, where they get looted
 | `/dungeonworld leave` | anyone | End your expedition early and return to your portal |
 | `/dungeonworld portal` | op 2 | Build a 4x5 crying-obsidian portal 4 blocks north of you |
 | `/dungeonworld list` | op 2 | Active expeditions and cooldowns |
-| `/dungeonworld end <player>` | op 2 | Force-end an expedition |
+| `/dungeonworld end player` | op 2 | Force-end an expedition |
 | `/dungeonworld resetcooldown [player]` | op 2 | Clear a cooldown |
 | `/dungeonworld repair` | op 2 | Rebuild a missing landing platform |
 | `/dungeonworld reset [now]` | op 2 | Show the reset schedule, or reset now |
