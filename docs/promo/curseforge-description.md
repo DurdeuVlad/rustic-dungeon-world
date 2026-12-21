@@ -1,4 +1,4 @@
-![Dungeon World](BANNER_URL)
+![Dungeon World](https://media.forgecdn.net/attachments/2449/406/banner-png.png)
 
 **Dungeon World gives your server a shared raid dimension.** Players step through a portal, get one hour of real time in a world packed with When Dungeons Arise structures, and have to reach an extraction zone before the clock runs out. Then the portal makes them wait four hours. Once a week the whole dimension resets itself.
 
