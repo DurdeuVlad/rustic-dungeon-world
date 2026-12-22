@@ -14,6 +14,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 public final class Landing {
     private static final TicketType<ChunkPos> TICKET = TicketType.create("dungeonworld_landing", Comparator.comparingLong(ChunkPos::toLong), 600);
     private static final int MARKER_Y = 300;
+    private static final int RADIUS = 2;
     private static final int STEP = 96;
     private static final int MAX_RINGS = 40;
     private static BlockPos column;
@@ -69,15 +70,16 @@ public final class Landing {
      */
     public static boolean prepare(ServerLevel level) {
         ChunkPos center = new ChunkPos(column(level));
-        level.getChunkSource().addRegionTicket(TICKET, center, 2, center);
-        for (int x = -1; x <= 1; ++x) {
-            for (int z = -1; z <= 1; ++z) {
-                if (level.getChunkSource().getChunkNow(center.x + x, center.z + z) == null) {
-                    return false;
-                }
+        boolean ready = true;
+        for (int x = -RADIUS; x <= RADIUS; ++x) {
+            for (int z = -RADIUS; z <= RADIUS; ++z) {
+                // Distance 0 generates the chunk without ticking it: a ticking chunk can wait for an unfinished neighbour.
+                ChunkPos chunk = new ChunkPos(center.x + x, center.z + z);
+                level.getChunkSource().addRegionTicket(TICKET, chunk, 0, chunk);
+                ready &= level.getChunkSource().getChunkNow(chunk.x, chunk.z) != null;
             }
         }
-        return true;
+        return ready;
     }
 
     /** Forgets that the platform was built, so {@link #place} builds it again. */

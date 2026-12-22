@@ -169,6 +169,9 @@ public final class DungeonWorld {
             p.teleportTo(target, x, y, z, Set.of(), yaw, 0.0f);
             p.setDeltaMovement(0.0, 0.0, 0.0);
             p.fallDistance = 0.0f;
+            // Still the block below the old position: the next tick would look it up in the new
+            // dimension and wait for that far-away chunk to generate.
+            p.mainSupportingBlockPos = Optional.empty();
             return p.serverLevel() == target;
         } finally {
             TRANSFERRING.remove(p.getUUID());

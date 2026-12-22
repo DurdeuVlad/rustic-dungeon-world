@@ -3,6 +3,7 @@ package com.dwurdy.dungeonworld;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
@@ -47,7 +48,14 @@ public final class PortalBlock extends HorizontalDirectionalBlock {
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         if (entity instanceof ServerPlayer player) {
-            DungeonWorld.enter(player, pos);
+            // Moving the player right here would let the game finish this very check at the old
+            // coordinates in the dungeon, which generates those chunks on the spot and freezes the server.
+            BlockPos portal = pos.immutable();
+            player.server.tell(new TickTask(player.server.getTickCount(), () -> {
+                if (!player.hasDisconnected() && player.level() == level && level.getBlockState(portal).is(this)) {
+                    DungeonWorld.enter(player, portal);
+                }
+            }));
         }
     }
 }
