@@ -333,7 +333,7 @@ public final class WeeklyReset {
         for (ServerPlayer p : List.copyOf(server.getPlayerList().getPlayers())) {
             long endsAt = DungeonWorld.data(p).getLong("endsAt");
             if (endsAt > 0L || DungeonWorld.dungeon(p.level())) {
-                DungeonWorld.finish(p, Component.translatable("dungeonworld.run.reset"), endsAt > 0L ? Math.min(now, endsAt) : now);
+                DungeonWorld.finish(p, Component.translatable("dungeonworld.run.reset"), endsAt > 0L ? Math.min(now, endsAt) : now, 0);
             }
             if (DungeonWorld.dungeon(p.level())) {
                 LOG.error("Dungeon reset delayed: failed to return player {}", p.getGameProfile().getName());

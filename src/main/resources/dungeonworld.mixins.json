@@ -13,7 +13,8 @@
     "DungeonClimbingHooksMixin",
     "DungeonTemplateAirMixin",
     "StructureBiomeCheckMixin",
-    "ComparatorUpdateMixin"
+    "ComparatorUpdateMixin",
+    "LoginAfterRunMixin"
   ],
   "injectors": {
     "defaultRequire": 1

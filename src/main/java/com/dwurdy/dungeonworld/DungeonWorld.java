@@ -299,6 +299,17 @@ public final class DungeonWorld {
         p.sendSystemMessage(reason);
     }
 
+    /** Rewrites the saved position of a player whose run ended while they were offline. {@link #tick} then finishes the run. */
+    public static void joinAtPortal(ServerPlayer p, CompoundTag saved) {
+        CompoundTag d = data(p);
+        long end = d.getLong("endsAt");
+        boolean over = end > 0L && (end <= System.currentTimeMillis() || d.getLong("resetGeneration") < WeeklyReset.generation());
+        if (over && d.getBoolean("hasReturn") && DIMENSION.location().toString().equals(saved.getString("Dimension"))) {
+            saved.putString("Dimension", Level.OVERWORLD.location().toString());
+            p.moveTo(d.getDouble("returnX"), d.getDouble("returnY"), d.getDouble("returnZ"), d.getFloat("returnYaw"), 0.0f);
+        }
+    }
+
     private static void tick(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
         if (!(player instanceof ServerPlayer p) || p.tickCount % 20 != 0 || !p.isAlive()) {
@@ -308,7 +319,7 @@ public final class DungeonWorld {
         long end = d.getLong("endsAt");
         if (end > 0L) {
             if (d.getLong("resetGeneration") < WeeklyReset.generation()) {
-                finish(p, Component.translatable("dungeonworld.run.reset_offline"), Math.min(System.currentTimeMillis(), end));
+                finish(p, Component.translatable("dungeonworld.run.reset_offline"), Math.min(System.currentTimeMillis(), end), 0);
                 return;
             }
             if (System.currentTimeMillis() >= end) {
