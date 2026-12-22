@@ -1,6 +1,6 @@
 ![Dungeon World](https://media.forgecdn.net/attachments/2449/406/banner-png.png)
 
-**Dungeon World gives your server a shared raid dimension.** Players step through a portal, get one hour of real time in a world packed with When Dungeons Arise structures, and have to reach an extraction zone before the clock runs out. Then the portal makes them wait four hours. Once a week the whole dimension resets itself.
+**Dungeon World gives your pack a raid dimension.** Craft a portal, step through, and you get one hour of real time in a world packed with When Dungeons Arise structures. Reach an extraction zone before the clock runs out and your next run comes sooner. Once a week the whole dimension resets itself. It works on servers and in single player.
 
 Most structure mods scatter dungeons across the overworld, where they get looted once and then sit empty. Dungeon World puts them in a separate dimension with a timer, a way out and a weekly wipe, so every week there is a fresh world to raid and a reason to go back.
 
@@ -8,10 +8,10 @@ Most structure mods scatter dungeons across the overworld, where they get looted
 
 | | |
 |---|---|
-| **Enter** | An operator builds a crying-obsidian portal in the overworld with `/dungeonworld portal`. Walking in starts your expedition. |
-| **Raid** | You have one hour of real time, and the clock keeps running while you are offline. A HUD shows what is left. |
-| **Extract** | Stand on an extraction pad for 60 seconds to return to your portal with what you found. Step off and the countdown starts over. |
-| **Recover** | Finishing, running out of time, leaving early or dying all end the run. The portal then waits four hours before your next one. |
+| **Enter** | Craft a portal kit (6 crying obsidian, 2 eyes of ender, 1 diamond) and place your portal anywhere in the Overworld. Walking in starts your expedition. Break the frame to take the kit with you. |
+| **Raid** | You have one hour of real time, and the clock keeps running while you are offline. The HUD shows what is left, and which way the nearest extraction zone is. |
+| **Extract** | Stand on an extraction pad for 60 seconds to return to your portal with what you found, and wait only half as long for the next run. Step off and the countdown starts over. |
+| **Recover** | Running out of time, leaving early or dying ends the run too. The portal then waits the full four hours before your next one. |
 
 ## A world built for raiding
 
@@ -25,38 +25,39 @@ Most structure mods scatter dungeons across the overworld, where they get looted
 
 ## Fresh every week
 
-- The dimension resets on a schedule: terrain, loot, items and corpses. The default is Monday 05:00, Europe/Bucharest; day, hour and time zone are configurable.
-- Players get warnings 5 minutes and 1 minute before, and everyone inside is returned to their entrance portal.
-- The schedule runs on wall-clock time, so a crash or restart never skips a reset. Players who were offline during a reset are sent home when they log in.
-- Operators can run a reset early with `/dungeonworld reset now`.
+- The dimension resets on a schedule: terrain, loot, items and corpses. The default is Monday 05:00 in the server's time zone; day, hour and time zone are configurable.
+- By default the reset happens at the next restart after that time, so it never stops your server. If your host restarts the server by itself, one setting makes the reset happen on time, with warnings 5 minutes and 1 minute before.
+- A crash or restart never skips a reset. Players who were inside go back to their portal without a cooldown, also when they were offline.
+- `/dungeonworld reset now` schedules one early, in single player too. The last two dungeons are kept as backups.
 
 ## For server owners and modpack makers
 
 - **Protected world:** non-operators play in adventure mode inside the dimension, and blocks and explosions can't scar it. Ladders and scaffolding can still be placed for climbing.
 - **Spawn caps:** mobs from the dimension's spawn rules are capped at 120 in total and 40 near any player. Optional In Control rules can drive spawning on the surface.
-- **Tunable:** run length (default 1 hour) and cooldown (default 4 hours) are config values.
-- **Safe on live servers:** `/dungeonworld nearest` finds extraction zones off the main thread with a capped radius, instead of vanilla `/locate`, which can freeze a fresh dimension for minutes.
+- **Tunable:** run length, cooldown, extraction time and reward, the pointer, portal kits, dungeon protection, biomes and the reset schedule are all config values. The portal recipe is a normal recipe you can override.
+- **Your biomes, if you like:** mix biomes from Terralith, Oh The Biomes We've Gone or any other mod into the dungeon, by config or biome tag.
+- **Tested beside other mods:** every change boots real servers with 11 mod combinations, from the oldest supported versions to the newest.
+- **Gentle on the server:** the arrival area generates in the background, and `/dungeonworld nearest` finds extraction zones without the freeze that vanilla `/locate` causes.
 
 | Command | Who | What it does |
 | --- | --- | --- |
 | `/dungeonworld` | anyone | Your status: time left, time until your next run, or ready |
 | `/dungeonworld leave` | anyone | End your expedition early and return to your portal |
-| `/dungeonworld portal` | op 2 | Build a 4x5 crying-obsidian portal 4 blocks north of you |
+| `/dungeonworld portal` | op 2 | Build a portal for free, 4 blocks north of you |
 | `/dungeonworld list` | op 2 | Active expeditions and cooldowns |
 | `/dungeonworld end player` | op 2 | Force-end an expedition |
 | `/dungeonworld resetcooldown [player]` | op 2 | Clear a cooldown |
-| `/dungeonworld repair` | op 2 | Rebuild a missing landing platform |
-| `/dungeonworld reset [now]` | op 2 | Show the reset schedule, or reset now |
-| `/dungeonworld nearest [radius]` | op 2 | Find the nearest extraction zone (default 32, max 100 chunks) |
+| `/dungeonworld repair` | op 2 | Rebuild the arrival platform |
+| `/dungeonworld reset [now]` | op 2 | Show the reset schedule, or reset at the next start |
+| `/dungeonworld nearest [radius]` | op 2 | Find the nearest extraction zone (default 160, max 512 chunks) |
 
 ## Requirements
 
-- Minecraft **1.21.1**, NeoForge **21.1.248+**, Java 21
-- [When Dungeons Arise](https://www.curseforge.com/minecraft/mc-mods/when-dungeons-arise) (required)
+- Minecraft **1.21.1**, NeoForge **21.1.172+**, Java 21
+- [When Dungeons Arise](https://www.curseforge.com/minecraft/mc-mods/when-dungeons-arise) 2.1.64 or later (required)
 - Optional: Bosses' Rise, Born in Chaos, In Control
-- The weekly reset needs a dedicated server with a restart wrapper or a panel that restarts the server automatically.
 
-Install on the server and on every client (the client shows the expedition timer).
+Install on the server and on every client (the client shows the timer and the pointer).
 
 Dungeon World was called Rustic Dungeon World before 1.1.0. It was built for the RusticCraft 2 server.
 

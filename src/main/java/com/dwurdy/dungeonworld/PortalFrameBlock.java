@@ -17,12 +17,20 @@ public final class PortalFrameBlock extends Block {
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         BlockState result = super.playerWillDestroy(level, pos, state, player);
-        if (!level.isClientSide) {
-            PortalStructure.collapse(level, pos);
-            if (!player.isCreative()) {
-                popResource(level, pos, new ItemStack(DungeonWorld.PORTAL_KIT.get()));
-            }
+        if (!level.isClientSide && player.isCreative()) {
+            // The block itself goes too, so onRemove has nothing left to give back.
+            PortalStructure.collapse(level, pos, true);
         }
         return result;
+    }
+
+    /** However the block went (pickaxe, drill, quarry), the whole portal goes with it, so it never pays out twice. */
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
+        super.onRemove(state, level, pos, newState, moved);
+        if (!level.isClientSide && !newState.is(this) && !PortalStructure.changing()) {
+            PortalStructure.collapse(level, pos, false);
+            popResource(level, pos, new ItemStack(DungeonWorld.PORTAL_KIT.get()));
+        }
     }
 }

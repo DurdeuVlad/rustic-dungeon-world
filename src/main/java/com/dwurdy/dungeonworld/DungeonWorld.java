@@ -19,6 +19,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -26,6 +27,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -40,9 +42,11 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -107,6 +111,7 @@ public final class DungeonWorld {
         NeoForge.EVENT_BUS.addListener(DungeonWorld::breakBlock);
         NeoForge.EVENT_BUS.addListener(DungeonWorld::placeBlock);
         NeoForge.EVENT_BUS.addListener(DungeonWorld::explosion);
+        NeoForge.EVENT_BUS.addListener(DungeonWorld::useBed);
     }
 
     public static ResourceLocation id(String path) {
@@ -306,6 +311,8 @@ public final class DungeonWorld {
         boolean over = end > 0L && (end <= System.currentTimeMillis() || d.getLong("resetGeneration") < WeeklyReset.generation());
         if (over && d.getBoolean("hasReturn") && DIMENSION.location().toString().equals(saved.getString("Dimension"))) {
             saved.putString("Dimension", Level.OVERWORLD.location().toString());
+            // Something they rode in the dungeon would come along otherwise.
+            saved.remove("RootVehicle");
             p.moveTo(d.getDouble("returnX"), d.getDouble("returnY"), d.getDouble("returnZ"), d.getFloat("returnYaw"), 0.0f);
         }
     }
@@ -373,6 +380,16 @@ public final class DungeonWorld {
         if (event.getEntity() instanceof ServerPlayer p && dungeon(p.level()) && restricted(p)
             && !event.getPlacedBlock().is(Blocks.LADDER) && !event.getPlacedBlock().is(Blocks.SCAFFOLDING)) {
             event.setCanceled(true);
+        }
+    }
+
+    /** Many dungeons are furnished with beds, and like in the Nether they would blow up in the player's face. */
+    private static void useBed(PlayerInteractEvent.RightClickBlock event) {
+        if (dungeon(event.getLevel()) && event.getLevel().getBlockState(event.getPos()).getBlock() instanceof BedBlock) {
+            event.setUseBlock(TriState.FALSE);
+            if (event.getHand() == InteractionHand.MAIN_HAND) {
+                event.getEntity().displayClientMessage(Component.translatable("dungeonworld.no_sleep"), true);
+            }
         }
     }
 

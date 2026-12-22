@@ -28,6 +28,8 @@ import net.neoforged.neoforge.event.EventHooks;
 public final class PortalStructure {
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
     private static final int MAX_CONNECTED = 64;
+    /** Server thread only. */
+    private static boolean changing;
 
     public enum Result {
         BUILT, NO_SPACE, TOO_CLOSE, PROTECTED
@@ -114,15 +116,25 @@ public final class PortalStructure {
         });
         if (EventHooks.onMultiBlockPlace(player, before, Direction.UP)) {
             Collections.reverse(before);
-            before.forEach(snapshot -> snapshot.restore(FLAGS));
+            changing = true;
+            try {
+                before.forEach(snapshot -> snapshot.restore(FLAGS));
+            } finally {
+                changing = false;
+            }
             return Result.PROTECTED;
         }
         blocks.forEach((pos, state) -> level.blockUpdated(pos, state.getBlock()));
         return Result.BUILT;
     }
 
-    /** Removes the rest of a crafted portal after one of its frame blocks is broken. */
-    static void collapse(Level level, BlockPos broken) {
+    /** True while this class takes portal blocks away itself, which must not give a kit back for each of them. */
+    static boolean changing() {
+        return changing;
+    }
+
+    /** Removes the rest of a crafted portal after one of its frame blocks is broken, and that block too if asked to. */
+    static void collapse(Level level, BlockPos broken, boolean everything) {
         Set<BlockPos> seen = new HashSet<>();
         ArrayDeque<BlockPos> open = new ArrayDeque<>();
         seen.add(broken);
@@ -136,9 +148,16 @@ public final class PortalStructure {
                 }
             }
         }
-        seen.remove(broken);
-        for (BlockPos pos : seen) {
-            level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS);
+        if (!everything) {
+            seen.remove(broken);
+        }
+        changing = true;
+        try {
+            for (BlockPos pos : seen) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS);
+            }
+        } finally {
+            changing = false;
         }
         for (BlockPos pos : seen) {
             level.blockUpdated(pos, Blocks.AIR);

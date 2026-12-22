@@ -19,6 +19,7 @@
   "dungeonworld.portal.protected": "You can't build a dungeon portal here.",
   "dungeonworld.portal.kits_disabled": "Portal kits are turned off on this server.",
   "dungeonworld.portal.created": "Dungeon portal created. Enter from the side with the step.",
+  "dungeonworld.no_sleep": "You can't rest in the dungeon.",
   "dungeonworld.run.started": "Expedition started: %s on the clock. Reach an extraction zone to cut your next wait, or use /dungeonworld leave to return early.",
   "dungeonworld.run.expired": "Dungeon time expired. You are back in the Overworld.",
   "dungeonworld.run.left_dimension": "Expedition ended because you left the dungeon.",
