@@ -40,6 +40,42 @@ class DungeonRegionLayoutTest {
         }
     }
 
+    /** Verbatim copy of 1.2.1's ForestTerrainMask.weight: existing terrain must not change. */
+    private static double weight121(int blockX, int blockZ) {
+        double x = (double)blockX / 4.0;
+        double z = (double)blockZ / 4.0;
+        int cellX = (int)Math.floor(x / 96.0);
+        int cellZ = (int)Math.floor(z / 96.0);
+        double forest = Double.POSITIVE_INFINITY;
+        double rugged = Double.POSITIVE_INFINITY;
+        for (int dx = -2; dx <= 2; ++dx) {
+            for (int dz = -2; dz <= 2; ++dz) {
+                int cx = cellX + dx;
+                int cz = cellZ + dz;
+                double px = (double)cx * 96.0 + 12.0 + (double)DungeonRegionLayout.indexFor(cx * 32, cz * 32, 7200) / 100.0;
+                double pz = (double)cz * 96.0 + 12.0 + (double)DungeonRegionLayout.indexFor(cz * 32 + 3456, cx * 32 - 6784, 7200) / 100.0;
+                double distance = Math.hypot(x - px, z - pz);
+                int biome = DungeonRegionLayout.indexFor(cx * 32, cz * 32, 4);
+                if (biome == 1 || biome == 3) {
+                    forest = Math.min(forest, distance);
+                    continue;
+                }
+                rugged = Math.min(rugged, distance);
+            }
+        }
+        double t = Math.max(0.0, Math.min(1.0, 0.5 + (rugged - forest) / 64.0));
+        return t * t * (3.0 - 2.0 * t);
+    }
+
+    @Test
+    void terrainIsUnchangedFrom121() {
+        for (int x = -12000; x <= 12000; x += 97) {
+            for (int z = -12000; z <= 12000; z += 101) {
+                assertEquals(weight121(x, z), DungeonRegionLayout.forestWeight(x / 4.0, z / 4.0), 1.0e-9, "block " + x + "," + z);
+            }
+        }
+    }
+
     @Test
     void noExtrasMeansNoReplacement() {
         for (int x = -2000; x <= 2000; x += 53) {

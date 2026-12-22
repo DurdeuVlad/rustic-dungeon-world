@@ -436,6 +436,7 @@ public final class DungeonWorld {
         BIOME_SOURCES.register("natural", () -> NaturalDungeonBiomeSource.CODEC);
         DENSITIES = DeferredRegister.create(Registries.DENSITY_FUNCTION_TYPE, ID);
         DENSITIES.register("forest_mask", () -> ForestTerrainMask.CODEC);
+        DENSITIES.register("column_cache", () -> ColumnCache.CODEC);
         EXTRACTION = BLOCKS.registerSimpleBlock("extraction_marker", BlockBehaviour.Properties.of().strength(-1.0f, 3600000.0f).pushReaction(PushReaction.BLOCK).lightLevel(state -> 15));
         PORTAL = BLOCKS.register("portal", () -> new PortalBlock(BlockBehaviour.Properties.of().strength(-1.0f, 3600000.0f).noCollission().noOcclusion().pushReaction(PushReaction.BLOCK).lightLevel(state -> 12).noLootTable()));
         PORTAL_FRAME = BLOCKS.register("portal_frame", () -> new PortalFrameBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(10.0f, 3600000.0f).lightLevel(state -> 10).pushReaction(PushReaction.BLOCK).noLootTable()));
