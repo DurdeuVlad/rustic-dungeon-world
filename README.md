@@ -1,40 +1,57 @@
 # Dungeon World
 
-Timed adventure expeditions through a shared dungeon dimension (Minecraft 1.21.1, NeoForge 21.1.248).
+Timed expeditions into a shared dungeon dimension, for Minecraft 1.21.1 on NeoForge 21.1.172 or later. Needs When Dungeons Arise.
 
-Formerly "Rustic Dungeon World" (renamed in 1.1.0). Rebuilt into a maintained source repository from the compiled `rustic-dungeon-world-1.0.0.jar` (provenance: decompiled with CFR 0.152 and refactored; behavior preserved).
+Formerly "Rustic Dungeon World" (renamed in 1.1.0). This repository was rebuilt from the compiled `rustic-dungeon-world-1.0.0.jar`, decompiled with CFR 0.152 and refactored since.
 
-## Features
-- One-hour expeditions through operator-built portals; four-hour cooldown on completion, expiry, leave, or death.
-- Shared dungeon dimension with overworld-like terrain (dedicated biomes), WDA/Bosses'Rise/Born in Chaos structures, extraction zones, relic loot.
-- Adventure-mode enforcement for non-operators; block/explosion protection inside the dimension.
-- Weekly world reset (Europe/Bucharest, Monday 05:00 default) with wall-clock persistence across restarts.
-- Countdown HUD via custom payload (`dungeonworld:timer`).
+## How it plays
+1. Craft a **portal kit** (6 crying obsidian, 2 eyes of ender, 1 diamond) and use it on open ground in the Overworld. Operators can also use `/dungeonworld portal`.
+2. Walk in. You have one hour of real time in a dimension full of dungeons, and the timer keeps running while you are offline.
+3. Follow the pointer under the timer to an **extraction zone** and stand on the green pad for 60 seconds. You return to your portal and wait only half the cooldown.
+4. Leaving with `/dungeonworld leave`, dying or running out of time ends the expedition too, with the full four hour cooldown.
+5. Every week the whole dimension is regenerated.
 
 ## Commands
 | Command | Who | What |
 |---|---|---|
 | `/dungeonworld` | anyone | own status (remaining run / next run / ready) |
-| `/dungeonworld leave` | anyone | end your expedition early, return to portal |
-| `/dungeonworld portal` | op 2 | build a 4x5 crying-obsidian portal 4 blocks north |
+| `/dungeonworld leave` | anyone | end your expedition early, return to your portal |
+| `/dungeonworld portal` | op 2 | build a 4x5 portal 4 blocks north |
 | `/dungeonworld resetcooldown [player]` | op 2 | clear a cooldown (self by default) |
 | `/dungeonworld end <player>` | op 2 | force-end a running expedition |
-| `/dungeonworld list` | op 2 | active expeditions + cooldowns |
-| `/dungeonworld repair` | op 2 | rebuild the missing landing platform (crash-safe) |
-| `/dungeonworld reset [now]` | op 2 | show reset schedule / trigger a manual reset |
-| `/dungeonworld nearest [radius]` | op 2 | bounded async extraction-zone search (default 32, max 100 chunks) |
+| `/dungeonworld list` | op 2 | active expeditions and cooldowns |
+| `/dungeonworld repair` | op 2 | rebuild the arrival platform |
+| `/dungeonworld reset [now]` | op 2 | show the reset schedule, or reset at the next start |
+| `/dungeonworld nearest [radius]` | op 2 | nearest extraction zone (default 160, max 512 chunks) |
 
-## Notable fixes vs the original jar
-- `spawn()` no longer throws `IllegalStateException` when the landing lodestone is missing: entry is refused with an actionable message and `/dungeonworld repair` rebuilds the platform.
-- Missing portal apron or return spot → clear message / safe fallback instead of silent failure.
-- `DungeonSpawnLimits` and the rest of the god-class internals were decompiled-and-preserved; `DungeonWorldCommands` owns the command tree.
-- `WeeklyReset` keeps its path-escape guards and DST-aware scheduling; `/dungeonworld reset now` triggers it manually with the same player-return + restart-request flow. `requestNow()` stamps `completedAt=0` before halt so the next startup actually archives the dimension (1.0.0 restart-only bug fixed).
-- `/dungeonworld nearest` replaces vanilla `/locate` for extraction zones: the search runs on the worldgen pool with a capped radius and replies on the server thread, because vanilla locate's unbounded synchronous scan stalled a fresh dimension for minutes. Prefer it on live servers.
+Use `nearest` instead of vanilla `/locate`: it searches a little per tick, while `/locate` can stall a fresh dimension for minutes.
+
+## Settings
+`config/dungeonworld-common.toml` (server):
+
+| Setting | Default | What |
+|---|---|---|
+| `runSeconds` | 3600 | length of an expedition |
+| `cooldownSeconds` | 14400 | wait before the next one |
+| `extractionSeconds` | 60 | time to stand on an extraction pad |
+| `extractionCooldownPercent` | 50 | share of the cooldown charged after extracting |
+| `showExtractionHint` | true | pointer to the nearest extraction zone |
+| `portalKits` | true | players may use portal kits |
+| `protectDungeon` | true | adventure mode for non-operators, no block or explosion damage |
+| `biomes.extraBiomes`, `biomes.extraBiomeChance` | none, 35 | see "Mixing in biomes" below |
+
+`config/dungeonworld-reset.toml` (server): `enabled`, `day`, `hour`, `timezone` (`"system"` or a name such as `"Europe/Bucharest"`), `keepBackups` (default 2) and `whenDue`:
+- `NEXT_RESTART` (default): the reset happens the next time the server starts after the set time.
+- `STOP_SERVER`: players are warned 5 minutes and 1 minute before, returned to their portals, and the server stops. Use it only if something starts the server again by itself.
+
+`config/dungeonworld-client.toml` (client): `hudAnchor` (`BOTTOM`, `TOP`, `HIDDEN`) and `hudOffset`.
+
+The recipe is `dungeonworld:portal_kit`; override it with a datapack or KubeJS to change the price.
 
 ## Dependencies
-Required: When Dungeons Arise (`dungeons_arise`). Optional: Bosses'Rise (`block_factorys_bosses`), Born in Chaos, In Control.
+Required: When Dungeons Arise (`dungeons_arise`) 2.1.64 or later. Optional: Bosses'Rise (`block_factorys_bosses`), Born in Chaos, In Control.
 
-Optional means optional: the Bosses'Rise and Born in Chaos structures (and the Born in Chaos chest loot) only load when that mod is installed, using NeoForge `neoforge:mod_loaded` load conditions. Without Born in Chaos the dungeon uses `dungeon_mix_without_born_in_chaos`, the same placement with only the When Dungeons Arise structures. Born in Chaos itself needs GeckoLib.
+Optional means optional: the Bosses'Rise and Born in Chaos structures (and the Born in Chaos chest loot) only load when that mod is installed, using NeoForge `neoforge:mod_loaded` load conditions. Without Born in Chaos the dungeon uses `dungeon_mix_without_born_in_chaos`, the same placement with only the When Dungeons Arise structures. Born in Chaos itself needs GeckoLib. Structures that an older version of these mods does not have yet are switched off by a built-in datapack (`src/main/resources/compat`).
 
 ## Mixing in biomes from other mods
 The dungeon's land is split into large regions, each with one of four built-in biomes. You can let regions use biomes from any mod instead, in two ways (both are combined):
@@ -58,13 +75,13 @@ How it behaves:
 - Dungeon structures still spawn in extra-biome regions (they are checked as the built-in biome underneath), and overworld structures from other mods stay out, as before.
 - Ground blocks in extra biomes use the dungeon's default surface (grass and dirt); trees, plants, ores and mob spawns come from the extra biome.
 - Entries whose mod is missing are skipped with a warning in the log, and the world still loads. The log line `Dungeon World: mixing N extra biome(s)` lists what was picked up.
+- A biome that lists its features in a conflicting order (the "Feature order cycle found" crash) is skipped with a warning.
 - Changes apply to chunks generated after a restart. Chunks that already exist keep their biome, so expect seams until the next weekly reset regenerates the dimension.
 
 ## Build
 `./gradlew build` → `build/libs/dungeonworld-<version>.jar` (JDK 21).
 
-## Server deployment
-See `DEPLOYMENT.md` in the original update package: merge `config/dungeonworld-*.toml`, the `config/incontrol/` spawn rules, and `corpse.access.only_owner=false`; run a restart supervisor (`server-restart-loop.ps1`) before enabling the weekly reset.
+`.github/workflows/compat.yml` boots real servers with 11 combinations of mods and generates part of the dungeon on each.
 
 ## License
 

@@ -1,5 +1,39 @@
 # Changelog
 
+## 1.3.0 - 2026-12-22
+
+Players can now build their own portals, the dungeon tells them where the way out is, and the mod fits into any 1.21.1 NeoForge pack. Update the server and every client together: a 1.2.x client cannot join a 1.3.0 server.
+
+### Added
+- **Portal kit**, a craftable item (6 crying obsidian, 2 eyes of ender, 1 diamond) that builds a working dungeon portal, so survival players no longer need an operator. Break the frame to get the kit back. Kits respect claims and spawn protection. Turn them off with `portalKits`.
+- **Pointer to the way out**: the timer now also shows the distance and direction to the nearest extraction zone. Turn it off with `showExtractionHint`.
+- **A reason to extract**: leaving through an extraction zone costs only half the cooldown. Change it with `extractionCooldownPercent`.
+- New settings: `extractionSeconds`, `protectDungeon`, the position of the timer on screen (`hudAnchor`, `hudOffset` in the client config), and how many old dungeons the weekly reset keeps (`keepBackups`).
+- Dungeon World has its own creative tab, and every message can be translated.
+- Operators in creative or spectator mode can walk around the dungeon without starting an expedition, and admin commands work from the server console.
+
+### Changed
+- **The weekly reset no longer stops the server by default.** When it is due, it now happens at the next restart. To get the old behaviour back (warn players, then stop the server at that time), set `whenDue = "STOP_SERVER"` in `config/dungeonworld-reset.toml`.
+- New config files use the time zone of the server instead of Europe/Bucharest. Existing config files keep their setting.
+- The weekly reset keeps the two newest old dungeons in `<world>/dungeon-world-backups` and **deletes older ones**. Set `keepBackups = -1` to keep all of them.
+- A reset no longer costs players inside the dungeon their cooldown, and `/dungeonworld reset now` works in single player too.
+- Players get back the game mode they had before the expedition.
+- The arrival platform is built on the land closest to 0, 0 instead of always at 0, 0, which could be open sea.
+- The dungeon generates about twice as fast as in 1.2.1, with the same terrain.
+- `/dungeonworld nearest` searches 160 chunks by default and up to 512.
+
+### Fixed
+- The first player to enter a new dungeon froze the whole server, for 26 seconds in a pack of 200 mods. The arrival area is now generated in the background while the portal says it is preparing.
+- Logging in after a reset froze the server for players who had logged off inside the dungeon.
+- Beds in the dungeon no longer explode when a player tries to sleep in them.
+- Worlds without Born in Chaos logged 58 errors on every start.
+- A damaged reset file no longer keeps the server from starting.
+- Extra biomes that would crash world generation ("Feature order cycle found") are skipped with a warning, and unknown biomes from overworld mods no longer break the dungeon.
+
+### Compatibility
+- Works with NeoForge 21.1.172 and later (was 21.1.248), When Dungeons Arise 2.1.64 and later, and any 1.21.1 version of Bosses' Rise, Born in Chaos and In Control. Structures that an older version does not have yet are left out.
+- Every change is now checked automatically on real servers with 11 combinations of these mods, Terralith, Tectonic and Oh The Biomes We've Gone.
+
 ## 1.2.1 - 2026-12-21
 
 ### Changed

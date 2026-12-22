@@ -1,20 +1,11 @@
-/*
- * Decompiled with CFR 0.152.
- * 
- * Could not load the following classes:
- *  com.mojang.serialization.MapCodec
- *  net.minecraft.util.KeyDispatchDataCodec
- *  net.minecraft.world.level.levelgen.DensityFunction
- *  net.minecraft.world.level.levelgen.DensityFunction$FunctionContext
- *  net.minecraft.world.level.levelgen.DensityFunction$SimpleFunction
- */
 package com.dwurdy.dungeonworld;
 
 import com.mojang.serialization.MapCodec;
-import com.dwurdy.dungeonworld.NaturalDungeonBiomeSource;
+import java.util.Arrays;
 import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.world.level.levelgen.DensityFunction;
 
+/** Density function: how much of the smoother forest terrain a column gets instead of the rugged one. */
 public final class ForestTerrainMask
 implements DensityFunction.SimpleFunction {
     public static final MapCodec<ForestTerrainMask> CODEC = MapCodec.unit(new ForestTerrainMask());
@@ -24,29 +15,26 @@ implements DensityFunction.SimpleFunction {
     }
 
     static double weight(int blockX, int blockZ) {
-        double x = (double)blockX / 4.0;
-        double z = (double)blockZ / 4.0;
-        int cellX = (int)Math.floor(x / 96.0);
-        int cellZ = (int)Math.floor(z / 96.0);
-        double forest = Double.POSITIVE_INFINITY;
-        double rugged = Double.POSITIVE_INFINITY;
-        for (int dx = -2; dx <= 2; ++dx) {
-            for (int dz = -2; dz <= 2; ++dz) {
-                int cx = cellX + dx;
-                int cz = cellZ + dz;
-                double px = (double)cx * 96.0 + 12.0 + (double)DungeonRegionLayout.indexFor(cx * 32, cz * 32, 7200) / 100.0;
-                double pz = (double)cz * 96.0 + 12.0 + (double)DungeonRegionLayout.indexFor(cz * 32 + 3456, cx * 32 - 6784, 7200) / 100.0;
-                double distance = Math.hypot(x - px, z - pz);
-                int biome = DungeonRegionLayout.indexFor(cx * 32, cz * 32, 4);
-                if (biome == 1 || biome == 3) {
-                    forest = Math.min(forest, distance);
-                    continue;
-                }
-                rugged = Math.min(rugged, distance);
-            }
+        Columns columns = COLUMNS.get();
+        long key = (long) blockX << 32 | blockZ & 0xFFFFFFFFL;
+        int slot = (blockX & 63) << 6 | blockZ & 63;
+        if (columns.keys[slot] != key) {
+            columns.keys[slot] = key;
+            columns.weights[slot] = DungeonRegionLayout.forestWeight(blockX / 4.0, blockZ / 4.0);
         }
-        double t = Math.max(0.0, Math.min(1.0, 0.5 + (rugged - forest) / 64.0));
-        return t * t * (3.0 - 2.0 * t);
+        return columns.weights[slot];
+    }
+
+    /** The weight is the same at every height, and generation asks for it at every height of a column. */
+    private static final ThreadLocal<Columns> COLUMNS = ThreadLocal.withInitial(Columns::new);
+
+    private static final class Columns {
+        final long[] keys = new long[64 * 64];
+        final double[] weights = new double[64 * 64];
+
+        Columns() {
+            Arrays.fill(this.keys, Long.MIN_VALUE);
+        }
     }
 
     public double minValue() {

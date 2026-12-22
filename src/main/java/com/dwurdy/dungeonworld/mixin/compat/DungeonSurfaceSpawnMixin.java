@@ -11,7 +11,7 @@
  *  org.spongepowered.asm.mixin.injection.Inject
  *  org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable
  */
-package com.dwurdy.dungeonworld.mixin;
+package com.dwurdy.dungeonworld.mixin.compat;
 
 import com.dwurdy.dungeonworld.DungeonWorld;
 import java.util.function.Predicate;

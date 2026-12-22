@@ -1,7 +1,18 @@
 {
-    "variants":  {
-                     "":  {
-                              "model":  "dungeonworld:block/portal"
-                          }
-                 }
+  "variants": {
+    "facing=north": {
+      "model": "dungeonworld:block/portal"
+    },
+    "facing=south": {
+      "model": "dungeonworld:block/portal"
+    },
+    "facing=east": {
+      "model": "dungeonworld:block/portal",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "dungeonworld:block/portal",
+      "y": 90
+    }
+  }
 }

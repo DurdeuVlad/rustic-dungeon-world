@@ -1,19 +1,3 @@
-/*
- * Decompiled with CFR 0.152.
- * 
- * Could not load the following classes:
- *  net.minecraft.core.BlockPos
- *  net.minecraft.core.registries.Registries
- *  net.minecraft.resources.ResourceLocation
- *  net.minecraft.util.RandomSource
- *  net.minecraft.world.level.WorldGenLevel
- *  net.minecraft.world.level.chunk.ChunkGenerator
- *  net.minecraft.world.level.levelgen.placement.PlacedFeature
- *  org.spongepowered.asm.mixin.Mixin
- *  org.spongepowered.asm.mixin.injection.At
- *  org.spongepowered.asm.mixin.injection.Inject
- *  org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable
- */
 package com.dwurdy.dungeonworld.mixin;
 
 import com.dwurdy.dungeonworld.DungeonFeatureProtection;
@@ -31,18 +15,17 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(value={PlacedFeature.class})
+@Mixin(PlacedFeature.class)
 public abstract class FeatureGenerationMixin {
-    @Inject(method={"place", "placeWithBiomeCheck"}, at={@At(value="HEAD")}, cancellable=true)
+    @Inject(method = {"place", "placeWithBiomeCheck"}, at = @At("HEAD"), cancellable = true)
     private void filterDungeonFeatures(WorldGenLevel level, ChunkGenerator generator, RandomSource random, BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
-        ResourceLocation featureId = level.registryAccess().registryOrThrow(Registries.PLACED_FEATURE).getKey((PlacedFeature)(Object)this);
-        if (DungeonFeatureProtection.blocked(level, pos, featureId)) {
-            cir.setReturnValue(false);
+        // Runs for every feature of every dimension: leave before any registry lookup outside the dungeon.
+        if (!DungeonWorld.dungeon(level.getLevel())) {
             return;
         }
-        if (level.getLevel().dimension().equals(DungeonWorld.DIMENSION) && StructurePolicy.blockedFeature(level.registryAccess().registryOrThrow(Registries.PLACED_FEATURE).getKey((PlacedFeature)(Object)this))) {
+        ResourceLocation id = level.registryAccess().registryOrThrow(Registries.PLACED_FEATURE).getKey((PlacedFeature) (Object) this);
+        if (StructurePolicy.blockedFeature(id) || DungeonFeatureProtection.blocked(level, pos, id)) {
             cir.setReturnValue(false);
         }
     }
 }
-

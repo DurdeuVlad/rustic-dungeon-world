@@ -24,6 +24,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.biome.FeatureSorter;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
 import org.slf4j.Logger;
@@ -66,8 +67,20 @@ public final class NaturalDungeonBiomeSource extends BiomeSource {
         TreeSet<String> names = new TreeSet<>(List.of("crimson_forest", "warped_forest", "basalt_deltas", "desert", "ocean"));
         this.choices = names.stream().map(name -> (Holder<Biome>) biomes.getOrThrow(ResourceKey.create(Registries.BIOME, DungeonWorld.id(name)))).toList();
         this.ocean = this.choices.stream().filter(b -> path(b).equals("ocean")).findFirst().orElseThrow();
-        this.terrainBiomes = MultiNoiseBiomeSource.createFromList(new Climate.ParameterList<>(vanilla.values().stream().map(pair -> Pair.of(pair.getFirst(), (Holder<Biome>) biomes.getOrThrow(ResourceKey.create(Registries.BIOME, DungeonWorld.id(((ResourceKey<Biome>) pair.getSecond()).location().getPath()))))).toList()));
+        this.terrainBiomes = MultiNoiseBiomeSource.createFromList(new Climate.ParameterList<>(vanilla.values().stream().map(pair -> Pair.of(pair.getFirst(), this.terrainBiome(((ResourceKey<Biome>) (Object) pair.getSecond()).location().getPath()))).toList()));
         this.landChoices = this.choices.stream().filter(b -> !terrainBound(path(b))).toList();
+    }
+
+    /**
+     * The dungeon's version of an overworld biome. Biome mods can add their own entries to the
+     * vanilla overworld list this is built from; those only need to be told apart as land or ocean.
+     */
+    private Holder<Biome> terrainBiome(String path) {
+        Optional<Holder.Reference<Biome>> own = this.biomes.get(ResourceKey.create(Registries.BIOME, DungeonWorld.id(path)));
+        if (own.isPresent()) {
+            return own.get();
+        }
+        return path.contains("ocean") ? this.ocean : this.choices.getFirst();
     }
 
     @Override
@@ -102,6 +115,11 @@ public final class NaturalDungeonBiomeSource extends BiomeSource {
             return this.ocean;
         }
         return this.landChoices.get(DungeonRegionLayout.regionIndex(x, z, this.landChoices.size()));
+    }
+
+    /** Whether the surface at this block column is ocean. */
+    boolean isOcean(int blockX, int blockZ, Climate.Sampler sampler) {
+        return this.structureBiome(blockX >> 2, 16, blockZ >> 2, sampler) == this.ocean;
     }
 
     private Extras resolveExtras() {
@@ -139,12 +157,42 @@ public final class NaturalDungeonBiomeSource extends BiomeSource {
         this.extraTag.ifPresent(tag -> tag.forEach(found::add));
         // The dimension's own biomes are already in the base layout.
         List<Holder<Biome>> list = new ArrayList<>(found.stream().filter(b -> b.unwrapKey().map(k -> !k.location().getNamespace().equals(DungeonWorld.ID)).orElse(false)).toList());
+        list = this.dropFeatureOrderConflicts(list);
         if (list.isEmpty()) {
             LOGGER.info("Dungeon World: no extra biomes configured, using the built-in dungeon biomes");
         } else {
             LOGGER.info("Dungeon World: mixing {} extra biome(s) into {}% of dungeon land regions: {}", list.size(), chance, list.stream().map(b -> b.unwrapKey().map(k -> k.location().toString()).orElse("?")).toList());
         }
         return new Extras(List.copyOf(list), chance);
+    }
+
+    /**
+     * Minecraft crashes with "Feature order cycle found" when two biomes of one dimension list the
+     * same features in a different order, which happens between biome mods. Leave out the extra
+     * biomes that would do that.
+     */
+    private List<Holder<Biome>> dropFeatureOrderConflicts(List<Holder<Biome>> extra) {
+        if (extra.isEmpty() || sortable(Stream.concat(this.choices.stream(), extra.stream()).toList())) {
+            return extra;
+        }
+        List<Holder<Biome>> accepted = new ArrayList<>(this.choices);
+        for (Holder<Biome> biome : extra) {
+            accepted.add(biome);
+            if (!sortable(accepted)) {
+                accepted.removeLast();
+                LOGGER.warn("Dungeon World: skipping extra biome {}: it orders its features differently from another dungeon biome, which would crash world generation", biome.getRegisteredName());
+            }
+        }
+        return new ArrayList<>(accepted.subList(this.choices.size(), accepted.size()));
+    }
+
+    private static boolean sortable(List<Holder<Biome>> biomes) {
+        try {
+            FeatureSorter.buildFeaturesPerStep(biomes, biome -> biome.value().getGenerationSettings().features(), false);
+            return true;
+        } catch (IllegalStateException cycle) {
+            return false;
+        }
     }
 
     private static String path(Holder<Biome> biome) {

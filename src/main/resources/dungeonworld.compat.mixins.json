@@ -1,0 +1,15 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.dwurdy.dungeonworld.mixin.compat",
+  "plugin": "com.dwurdy.dungeonworld.mixin.CompatMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BornSunlightMixin",
+    "BornSpiritSunlightMixin",
+    "DungeonSurfaceSpawnMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

@@ -9,7 +9,7 @@
  *  org.spongepowered.asm.mixin.injection.Inject
  *  org.spongepowered.asm.mixin.injection.callback.CallbackInfo
  */
-package com.dwurdy.dungeonworld.mixin;
+package com.dwurdy.dungeonworld.mixin.compat;
 
 import com.dwurdy.dungeonworld.DungeonWorld;
 import net.minecraft.world.entity.Entity;
