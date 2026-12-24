@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.3.1 - 2026-12-24
+
+The pointer now leads to the nearest extraction zone. Only the server needs this update: players with 1.3.0 can still join.
 
 ### Fixed
 - The pointer and `/dungeonworld nearest` skipped extraction zones and sent players to one farther away, on busy servers even while they stood on a zone. A chunk that took longer than one tick to load was remembered as having no zone until the server restarted.
