@@ -18,8 +18,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ChunkLevel;
+import net.minecraft.server.level.ChunkResult;
+import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -45,6 +49,14 @@ public final class ExtractionFinder {
     private static final int MAX_KNOWN = 8192;
     private static final int HINT_RADIUS_CHUNKS = 160;
     private static final double HINT_REFRESH_BLOCKS = 128.0;
+    private static final int LOAD_ATTEMPTS = 5;
+    /**
+     * Keeps a chunk's structure data loading until it is read. The ticket {@code getChunkFuture} adds by
+     * itself lasts one tick, so any load that takes longer was cancelled.
+     */
+    private static final TicketType<ChunkPos> TICKET = TicketType.create("dungeonworld_extraction_finder", Comparator.comparingLong(ChunkPos::toLong));
+    /** Ticket distance that loads a chunk to structure starts and no further. */
+    private static final int TICKET_DISTANCE = ChunkLevel.byStatus(FullChunkStatus.FULL) - ChunkLevel.byStatus(ChunkStatus.STRUCTURE_STARTS);
 
     private static final Queue<Search> QUEUE = new ArrayDeque<>();
     private static final Map<Long, Optional<BlockPos>> KNOWN = new HashMap<>();
@@ -63,8 +75,9 @@ public final class ExtractionFinder {
         final Holder<Structure> structure;
         final Consumer<Optional<BlockPos>> done;
         int next;
-        /** Structure data of the current candidate while the chunk system works on it. */
+        /** Structure data of the current candidate while the chunk system works on it. Completes with null if the load failed. */
         CompletableFuture<Optional<BlockPos>> loading;
+        int attempts;
 
         Search(List<ChunkPos> candidates, StructurePlacement placement, Holder<Structure> structure, Consumer<Optional<BlockPos>> done) {
             this.candidates = candidates;
@@ -142,22 +155,39 @@ public final class ExtractionFinder {
             if (level.structureManager().checkStructurePresence(chunk, structure, search.placement, false) == StructureCheckResult.START_NOT_PRESENT) {
                 return remember(chunk, Optional.empty());
             }
+            level.getChunkSource().addRegionTicket(TICKET, chunk, TICKET_DISTANCE, chunk);
             // Asked from another thread, getChunkFuture hands the work to the chunk system without making the server wait for it.
             search.loading = CompletableFuture
                 .supplyAsync(() -> level.getChunkSource().getChunkFuture(chunk.x, chunk.z, ChunkStatus.STRUCTURE_STARTS, true), Util.backgroundExecutor())
                 .thenCompose(future -> future)
-                .handle((result, error) -> result == null ? Optional.empty() : zoneIn(result.orElse(null), structure));
+                .handle((result, error) -> loaded(result, structure));
         }
         if (!search.loading.isDone()) {
             return null;
         }
         zone = search.loading.join();
         search.loading = null;
+        level.getChunkSource().removeRegionTicket(TICKET, chunk, TICKET_DISTANCE, chunk);
+        if (zone == null) {
+            // A failed load says nothing about the zone, so it is tried again and never remembered.
+            if (++search.attempts < LOAD_ATTEMPTS) {
+                return null;
+            }
+            search.attempts = 0;
+            return Optional.empty();
+        }
+        search.attempts = 0;
         return remember(chunk, zone);
     }
 
+    /** The zone in a loaded chunk, empty if it has none, or null if the chunk could not be loaded. */
+    static Optional<BlockPos> loaded(ChunkResult<ChunkAccess> result, Structure structure) {
+        ChunkAccess chunk = result == null ? null : result.orElse(null);
+        return chunk == null ? null : zoneIn(chunk, structure);
+    }
+
     private static Optional<BlockPos> zoneIn(ChunkAccess chunk, Structure structure) {
-        StructureStart start = chunk == null ? null : chunk.getStartForStructure(structure);
+        StructureStart start = chunk.getStartForStructure(structure);
         return start != null && start.isValid() ? Optional.of(start.getBoundingBox().getCenter()) : Optional.empty();
     }
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- The pointer and `/dungeonworld nearest` skipped extraction zones and sent players to one farther away, on busy servers even while they stood on a zone. A chunk that took longer than one tick to load was remembered as having no zone until the server restarted.
+
 ## 1.3.0 - 2026-12-22
 
 Players can now build their own portals, the dungeon tells them where the way out is, and the mod fits into any 1.21.1 NeoForge pack. Update the server and every client together: a 1.2.x client cannot join a 1.3.0 server.
