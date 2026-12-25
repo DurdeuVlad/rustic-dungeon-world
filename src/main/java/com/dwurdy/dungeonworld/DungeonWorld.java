@@ -306,6 +306,7 @@ public final class DungeonWorld {
 
     /** Rewrites the saved position of a player whose run ended while they were offline. {@link #tick} then finishes the run. */
     public static void joinAtPortal(ServerPlayer p, CompoundTag saved) {
+        OldWorldRun.adopt(p.getPersistentData(), saved, DATA);
         CompoundTag d = data(p);
         long end = d.getLong("endsAt");
         boolean over = end > 0L && (end <= System.currentTimeMillis() || d.getLong("resetGeneration") < WeeklyReset.generation());

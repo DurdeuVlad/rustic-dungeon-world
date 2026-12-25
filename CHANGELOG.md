@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.2 - 2026-12-25
+
+One bug fix, for worlds that move from Minecraft 1.20.1 to 1.21.1. Only the server needs this update: players with 1.3.0 or 1.3.1 can still join.
+
+### Fixed
+- A player who had logged off in the dungeon on Minecraft 1.20.1 came back in adventure mode and at the world spawn, unable to break or place blocks. The expedition is taken over now: they go on with it, or return to their portal in their old game mode if the time is up. Cooldowns are kept too. If this already happened to someone, `/gamemode survival <player>` fixes it.
+
 ## 1.3.1 - 2026-12-24
 
 The pointer now leads to the nearest extraction zone. Only the server needs this update: players with 1.3.0 can still join.
