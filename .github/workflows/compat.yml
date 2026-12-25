@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - run: bash ./gradlew jar --console=plain
       - uses: actions/upload-artifact@v4
@@ -30,76 +30,62 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Only When Dungeons Arise 2.1.68, oldest NeoForge
-            neoforge: 21.1.172
-            mods: 7150870/DungeonsArise-1.21.1-2.1.68-release.jar
-          - name: Only When Dungeons Arise 2.1.68, newest NeoForge
-            neoforge: 21.1.268
-            mods: 7150870/DungeonsArise-1.21.1-2.1.68-release.jar
-          - name: When Dungeons Arise 2.1.67
-            neoforge: 21.1.248
-            mods: 7150813/DungeonsArise-1.21.1-2.1.67-release.jar
-          - name: When Dungeons Arise 2.1.64
-            neoforge: 21.1.248
-            mods: 6078710/DungeonsArise-1.21.x-2.1.64-release.jar
-          - name: Oldest optional mods
-            neoforge: 21.1.248
+          - name: Only When Dungeons Arise 2.1.57, oldest Forge
+            loader: forge:47.1.10
             mods: >-
-              7150870/DungeonsArise-1.21.1-2.1.68-release.jar
-              6833966/born_in_chaos_[Neoforge]_1.21.1_1.7.2.jar
-              7436215/incontrol-1.21-10.2.6.jar
-              8893490/geckolib-neoforge-1.21.1-4.9.3.jar
-          - name: Born in Chaos 1.7.4
-            neoforge: 21.1.248
+              4798432/DungeonsArise-1.20.1-2.1.57-release.jar
+          - name: Only When Dungeons Arise 2.1.58, recommended Forge 47.2.0
+            loader: forge:47.2.0
             mods: >-
-              7150870/DungeonsArise-1.21.1-2.1.68-release.jar
-              7366499/born_in_chaos_[Neoforge]_1.21.1_1.7.4.jar
-              8893490/geckolib-neoforge-1.21.1-4.9.3.jar
-          - name: Bosses'Rise 1.0.9
-            neoforge: 21.1.248
+              4983862/DungeonsArise-1.20.x-2.1.58-release.jar
+          - name: Only When Dungeons Arise 2.1.58, newest Forge
+            loader: forge:47.4.32
             mods: >-
-              7150870/DungeonsArise-1.21.1-2.1.68-release.jar
-              6909719/bossesrise-1.21.1-neoforge-1.0.9.jar
-              8893490/geckolib-neoforge-1.21.1-4.9.3.jar
+              4983862/DungeonsArise-1.20.x-2.1.58-release.jar
+          - name: Oldest optional mods, oldest Forge
+            loader: forge:47.1.10
+            mods: >-
+              4798432/DungeonsArise-1.20.1-2.1.57-release.jar
+              7366478/born_in_chaos_[Forge]1.20.1_1.7.4.jar
+              7009368/bossesrise-1.20.1-forge-1.0.9.2b.jar
+              5932870/incontrol-1.20-9.2.11.jar
+              9842853/geckolib-forge-1.20.1-4.8.6.jar
           - name: Bosses'Rise 2.0.12
-            neoforge: 21.1.248
+            loader: forge:47.4.32
             mods: >-
-              7150870/DungeonsArise-1.21.1-2.1.68-release.jar
-              7822334/block_factorys_bosses-2.0.12-neo-1.21.1.jar
-              8893490/geckolib-neoforge-1.21.1-4.9.3.jar
+              4983862/DungeonsArise-1.20.x-2.1.58-release.jar
+              7822332/block_factorys_bosses-2.0.12-forge-1.20.1.jar
+              9842853/geckolib-forge-1.20.1-4.8.6.jar
           - name: Newest optional mods
-            neoforge: 21.1.268
+            loader: forge:47.4.32
             mods: >-
-              7150870/DungeonsArise-1.21.1-2.1.68-release.jar
-              8268280/born_in_chaos_[Neoforge]_1.21.1_1.7.6.jar
-              8123167/block_factorys_bosses-2.1.2-neo-1.21.1.jar
-              10471864/incontrol-1.21-10.5.0.jar
-              9939003/geckolib-neoforge-1.21.1-4.9.6.jar
+              4983862/DungeonsArise-1.20.x-2.1.58-release.jar
+              7917933/born_in_chaos_[Forge]1.20.1_1.7.5.jar
+              8123166/block_factorys_bosses-2.1.2-forge-1.20.1.jar
+              10471847/incontrol-1.20-9.7.0.jar
+              9842853/geckolib-forge-1.20.1-4.8.6.jar
+          - name: NeoForge 47.1.106
+            loader: neoforge:47.1.106
+            mods: >-
+              4983862/DungeonsArise-1.20.x-2.1.58-release.jar
+              7917933/born_in_chaos_[Forge]1.20.1_1.7.5.jar
+              10471847/incontrol-1.20-9.7.0.jar
+              9842853/geckolib-forge-1.20.1-4.8.6.jar
           - name: Terralith and Tectonic mixed in
-            neoforge: 21.1.268
+            loader: forge:47.4.32
             extra: "#minecraft:is_overworld,terralith:moonlight_valley"
             mods: >-
-              7150870/DungeonsArise-1.21.1-2.1.68-release.jar
-              8222737/Terralith_1.21.x_v2.6.2.jar
-              8855043/tectonic-3.0.28-neoforge-21.1.jar
-              9170709/lithostitched-1.8.1-neoforge-21.1.jar
-          - name: Oh The Biomes We've Gone mixed in
-            neoforge: 21.1.268
-            extra: "#minecraft:is_overworld,biomeswevegone:sakura_grove"
-            mods: >-
-              7150870/DungeonsArise-1.21.1-2.1.68-release.jar
-              9839882/Oh-The-Biomes-Weve-Gone-NeoForge-2.6.4.jar
-              9113612/Corgilib-NeoForge-1.21.1-5.0.0.10.jar
-              9467823/Oh-The-Trees-Youll-Grow-neoforge-1.21.1-5.3.6.jar
-              6054947/TerraBlender-neoforge-1.21.1-4.1.0.8.jar
-              9939003/geckolib-neoforge-1.21.1-4.9.6.jar
+              4983862/DungeonsArise-1.20.x-2.1.58-release.jar
+              5512076/Terralith_1.20.x_v2.5.4.jar
+              7197834/tectonic-3.0.17-forge-1.20.1.jar
+              9486341/lithostitched-forge-1.20.1-1.4.12.jar
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 17
       - uses: actions/download-artifact@v4
         with:
           name: mod
@@ -110,4 +96,4 @@ jobs:
           MODS: ${{ matrix.mods }}
         run: |
           read -ra mods <<< "$MODS"
-          python3 tools/ci/boot_server.py ${{ matrix.neoforge }} mod/dungeonworld-*.jar "${mods[@]}"
+          python3 tools/ci/boot_server.py ${{ matrix.loader }} mod/dungeonworld-*.jar "${mods[@]}"

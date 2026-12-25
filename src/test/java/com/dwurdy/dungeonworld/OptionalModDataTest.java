@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
@@ -46,18 +47,18 @@ class OptionalModDataTest {
 
     /** The mod a file's conditions require, or null when it always loads. "!" prefix means "not loaded". */
     private static String condition(JsonObject file) {
-        if (!file.has("neoforge:conditions")) {
+        if (!file.has("forge:conditions")) {
             return null;
         }
-        JsonArray conditions = file.getAsJsonArray("neoforge:conditions");
+        JsonArray conditions = file.getAsJsonArray("forge:conditions");
         assertEquals(1, conditions.size());
         JsonObject c = conditions.get(0).getAsJsonObject();
-        if (c.get("type").getAsString().equals("neoforge:not")) {
+        if (c.get("type").getAsString().equals("forge:not")) {
             JsonObject inner = c.getAsJsonObject("value");
-            assertEquals("neoforge:mod_loaded", inner.get("type").getAsString());
+            assertEquals("forge:mod_loaded", inner.get("type").getAsString());
             return "!" + inner.get("modid").getAsString();
         }
-        assertEquals("neoforge:mod_loaded", c.get("type").getAsString());
+        assertEquals("forge:mod_loaded", c.get("type").getAsString());
         return c.get("modid").getAsString();
     }
 
@@ -74,6 +75,26 @@ class OptionalModDataTest {
             needs.put(id, needed);
         }
         return needs;
+    }
+
+    /** Forge before 47.2.5 reads a file before its conditions, so the files must also be hidden by a datapack. */
+    @Test
+    void datapacksHideWhatNeedsAMissingMod() throws IOException {
+        Map<String, String> packs = Map.of("born_in_chaos_v1", "without_born_in_chaos", "block_factorys_bosses", "without_bosses_rise");
+        try (Stream<Path> files = Files.walk(DATA)) {
+            for (Path file : files.filter(p -> p.toString().endsWith(".json")).toList()) {
+                String needed = condition(read(file));
+                String path = DATA.relativize(file).toString().replace('\\', '/');
+                for (Map.Entry<String, String> pack : packs.entrySet()) {
+                    boolean hidden = false;
+                    JsonObject meta = read(DATA.resolve("../../compat/" + pack.getValue() + "/pack.mcmeta"));
+                    for (JsonElement block : meta.getAsJsonObject("filter").getAsJsonArray("block")) {
+                        hidden |= Pattern.compile(block.getAsJsonObject().get("path").getAsString()).matcher(path).find();
+                    }
+                    assertEquals(pack.getKey().equals(needed), hidden, path + " in " + pack.getValue());
+                }
+            }
+        }
     }
 
     @Test
@@ -113,7 +134,7 @@ class OptionalModDataTest {
                 expected.add(e);
             }
         }
-        assertEquals(40, expected.size());
+        assertEquals(39, expected.size());
         assertEquals(expected, fallback.getAsJsonArray("structures"));
     }
 
@@ -154,17 +175,26 @@ class OptionalModDataTest {
         }
     }
 
+    /** The vanilla 1.20.1 data loader stops the whole world on an id that only 1.21 has. */
     @Test
-    void lootTablesWithOptionalModItemsAreConditional() throws IOException {
-        Path dir = DATA.getParent().resolve("minecraft/loot_table/chests");
-        try (Stream<Path> files = Files.list(dir)) {
+    void nothingFromNewerMinecraftVersions() throws IOException {
+        try (Stream<Path> files = Files.walk(DATA.getParent().getParent())) {
             for (Path file : files.filter(p -> p.toString().endsWith(".json")).toList()) {
                 String text = Files.readString(file);
-                for (String mod : OPTIONAL_MODS) {
-                    if (text.contains("\"" + mod + ":")) {
-                        assertEquals(mod, condition(read(file)), file.getFileName() + " uses " + mod + " items");
-                    }
+                for (String id : List.of("minecraft:bogged", "minecraft:armadillo", "minecraft:breeze", "minecraft:ore_diamond_medium", "liquid_settings", "neoforge:", "mining_complex", "kisegi_sanctuary")) {
+                    assertFalse(text.contains(id), file + " uses " + id);
                 }
+            }
+        }
+    }
+
+    /** 1.20.1 allows at most 7 jigsaw steps; Bosses'Rise has its own structure types for its bigger ones. */
+    @Test
+    void jigsawStructuresFitVanillaDepthLimit() throws IOException {
+        for (Path file : json("worldgen/structure")) {
+            JsonObject s = read(file);
+            if (s.get("type").getAsString().equals("minecraft:jigsaw")) {
+                assertTrue(s.get("size").getAsInt() <= 7, file.getFileName() + " is too deep");
             }
         }
     }

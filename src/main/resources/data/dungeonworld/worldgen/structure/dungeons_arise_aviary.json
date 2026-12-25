@@ -81,6 +81,5 @@
     "start_height":  {
                          "absolute":  50
                      },
-    "use_expansion_hack":  false,
-    "liquid_settings":  "ignore_waterlogging"
+    "use_expansion_hack":  false
 }

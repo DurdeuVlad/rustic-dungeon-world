@@ -1,10 +1,3 @@
-/*
- * Decompiled with CFR 0.152.
- * 
- * Could not load the following classes:
- *  net.minecraft.resources.ResourceLocation
- *  net.minecraft.world.level.biome.BiomeSource
- */
 package com.dwurdy.dungeonworld;
 
 import com.dwurdy.dungeonworld.NaturalDungeonBiomeSource;

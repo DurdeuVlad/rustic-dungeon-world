@@ -3,7 +3,7 @@ package com.dwurdy.dungeonworld;
 import com.google.common.base.Suppliers;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.logging.LogUtils;
-import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -45,7 +45,7 @@ import org.slf4j.Logger;
 public final class NaturalDungeonBiomeSource extends BiomeSource {
     private static final Logger LOGGER = LogUtils.getLogger();
     public static final TagKey<Biome> EXTRA_BIOMES_TAG = TagKey.create(Registries.BIOME, DungeonWorld.id("extra_biomes"));
-    public static final MapCodec<NaturalDungeonBiomeSource> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(RegistryOps.retrieveGetter(Registries.BIOME)).apply(i, NaturalDungeonBiomeSource::new));
+    public static final Codec<NaturalDungeonBiomeSource> CODEC = RecordCodecBuilder.create(i -> i.group(RegistryOps.retrieveGetter(Registries.BIOME)).apply(i, NaturalDungeonBiomeSource::new));
 
     private final HolderGetter<Biome> biomes;
     private final Optional<HolderSet.Named<Biome>> extraTag;
@@ -80,11 +80,11 @@ public final class NaturalDungeonBiomeSource extends BiomeSource {
         if (own.isPresent()) {
             return own.get();
         }
-        return path.contains("ocean") ? this.ocean : this.choices.getFirst();
+        return path.contains("ocean") ? this.ocean : this.choices.get(0);
     }
 
     @Override
-    protected MapCodec<? extends BiomeSource> codec() {
+    protected Codec<? extends BiomeSource> codec() {
         return CODEC;
     }
 
@@ -137,7 +137,7 @@ public final class NaturalDungeonBiomeSource extends BiomeSource {
             LOGGER.warn("Dungeon World: ignoring extraBiomes entry '{}': expected modid:biome or #modid:tag", bad);
         }
         for (ExtraBiomeEntries.Entry entry : parsed.entries()) {
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(entry.namespace(), entry.path());
+            ResourceLocation id = new ResourceLocation(entry.namespace(), entry.path());
             if (entry.tag()) {
                 Optional<HolderSet.Named<Biome>> tag = this.biomes.get(TagKey.create(Registries.BIOME, id));
                 if (tag.isEmpty() || tag.get().size() == 0) {
@@ -179,8 +179,8 @@ public final class NaturalDungeonBiomeSource extends BiomeSource {
         for (Holder<Biome> biome : extra) {
             accepted.add(biome);
             if (!sortable(accepted)) {
-                accepted.removeLast();
-                LOGGER.warn("Dungeon World: skipping extra biome {}: it orders its features differently from another dungeon biome, which would crash world generation", biome.getRegisteredName());
+                accepted.remove(accepted.size() - 1);
+                LOGGER.warn("Dungeon World: skipping extra biome {}: it orders its features differently from another dungeon biome, which would crash world generation", biome.unwrapKey().map(key -> key.location().toString()).orElse("?"));
             }
         }
         return new ArrayList<>(accepted.subList(this.choices.size(), accepted.size()));

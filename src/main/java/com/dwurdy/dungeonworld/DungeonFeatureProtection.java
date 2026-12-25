@@ -1,18 +1,3 @@
-/*
- * Decompiled with CFR 0.152.
- * 
- * Could not load the following classes:
- *  net.minecraft.core.BlockPos
- *  net.minecraft.core.Registry
- *  net.minecraft.core.registries.Registries
- *  net.minecraft.resources.ResourceLocation
- *  net.minecraft.server.level.WorldGenRegion
- *  net.minecraft.world.level.ChunkPos
- *  net.minecraft.world.level.StructureManager
- *  net.minecraft.world.level.WorldGenLevel
- *  net.minecraft.world.level.levelgen.structure.BoundingBox
- *  net.minecraft.world.level.levelgen.structure.StructureStart
- */
 package com.dwurdy.dungeonworld;
 
 import com.dwurdy.dungeonworld.DungeonWorld;

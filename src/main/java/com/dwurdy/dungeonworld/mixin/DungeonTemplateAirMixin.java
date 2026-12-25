@@ -1,18 +1,3 @@
-/*
- * Decompiled with CFR 0.152.
- * 
- * Could not load the following classes:
- *  net.minecraft.core.BlockPos
- *  net.minecraft.world.level.LevelReader
- *  net.minecraft.world.level.ServerLevelAccessor
- *  net.minecraft.world.level.levelgen.structure.templatesystem.BlockIgnoreProcessor
- *  net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings
- *  net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate$StructureBlockInfo
- *  org.spongepowered.asm.mixin.Mixin
- *  org.spongepowered.asm.mixin.injection.At
- *  org.spongepowered.asm.mixin.injection.Inject
- *  org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable
- */
 package com.dwurdy.dungeonworld.mixin;
 
 import com.dwurdy.dungeonworld.DungeonWorld;

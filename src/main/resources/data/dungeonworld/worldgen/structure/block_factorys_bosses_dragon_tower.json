@@ -1,5 +1,5 @@
 {
-    "neoforge:conditions":  [{"type": "neoforge:mod_loaded", "modid": "block_factorys_bosses"}],
+    "forge:conditions":  [{"type": "forge:mod_loaded", "modid": "block_factorys_bosses"}],
     "type":  "block_factorys_bosses:dragon_tower",
     "start_pool":  "block_factorys_bosses:dragon_tower",
     "size":  18,

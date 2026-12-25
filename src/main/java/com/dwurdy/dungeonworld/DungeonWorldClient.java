@@ -6,22 +6,18 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
-import net.neoforged.neoforge.client.gui.ConfigurationScreen;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.RenderGuiEvent;
+import net.minecraftforge.common.ForgeConfigSpec;
+import net.minecraftforge.common.MinecraftForge;
 
-@Mod(value = "dungeonworld", dist = Dist.CLIENT)
+/** Client side of the mod. Only {@link DungeonWorld} calls {@link #init}, and only on a client. */
 public final class DungeonWorldClient {
-    private static final ModConfigSpec SPEC;
-    private static final ModConfigSpec.EnumValue<HudAnchor> HUD_ANCHOR;
-    private static final ModConfigSpec.IntValue HUD_OFFSET;
+    private static final ForgeConfigSpec SPEC;
+    private static final ForgeConfigSpec.EnumValue<HudAnchor> HUD_ANCHOR;
+    private static final ForgeConfigSpec.IntValue HUD_OFFSET;
     private static final int LINE = 12;
     private static final int ARROW = 10;
     private static final ResourceLocation ARROW_TEXTURE = DungeonWorld.id("textures/gui/arrow.png");
@@ -31,17 +27,19 @@ public final class DungeonWorldClient {
     }
 
     static {
-        ModConfigSpec.Builder b = new ModConfigSpec.Builder();
+        ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
         HUD_ANCHOR = b.comment("Where the expedition timer sits. HIDDEN turns it off.").defineEnum("hudAnchor", HudAnchor.BOTTOM);
         HUD_OFFSET = b.comment("Distance in GUI pixels from that edge of the screen. Raise it if another mod draws in the same spot.").defineInRange("hudOffset", 82, 0, 1000);
         SPEC = b.build();
     }
 
-    public DungeonWorldClient(ModContainer container) {
+    private DungeonWorldClient() {
+    }
+
+    static void init(ModLoadingContext container) {
         container.registerConfig(ModConfig.Type.CLIENT, SPEC);
-        container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
-        NeoForge.EVENT_BUS.addListener(DungeonWorldClient::hud);
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> DungeonHudState.clear());
+        MinecraftForge.EVENT_BUS.addListener(DungeonWorldClient::hud);
+        MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> DungeonHudState.clear());
     }
 
     private static void hud(RenderGuiEvent.Post event) {

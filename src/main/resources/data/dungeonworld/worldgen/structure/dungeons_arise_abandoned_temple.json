@@ -83,6 +83,5 @@
                      },
     "project_start_to_heightmap":  "WORLD_SURFACE_WG",
     "use_expansion_hack":  false,
-    "liquid_settings":  "ignore_waterlogging",
     "terrain_adaptation":  "beard_box"
 }

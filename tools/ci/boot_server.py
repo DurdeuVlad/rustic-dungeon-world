@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Boots a real NeoForge server with the built mod and a set of CurseForge files, and uses the dungeon.
+"""Boots a real 1.20.1 Forge or NeoForge server with the built mod and a set of CurseForge files, and uses the dungeon.
 
-usage: boot_server.py <neoforge version> <mod jar> [<curseforge file id>/<file name> ...]
+usage: boot_server.py <forge|neoforge>:<loader version> <mod jar> [<curseforge file id>/<file name> ...]
 
 Passes when the server starts, the landing area and an extraction zone generate, a manual reset
 archives the dimension on the next start, and nothing crashes on the way.
 EXTRA_BIOMES (comma separated ids or #tags) goes into the extraBiomes config list.
+PORT moves the server to another port (default 25565), so several can run side by side.
 """
 import os
 import pathlib
@@ -19,8 +20,15 @@ import time
 import urllib.parse
 import urllib.request
 
-RCON_PORT, RCON_PASSWORD = 25575, "ci"
+PORT = int(os.environ.get("PORT", "25565"))
+RCON_PORT, RCON_PASSWORD = PORT + 10, "ci"
+INSTALLERS = {
+    "forge": "https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.1-{0}/forge-1.20.1-{0}-installer.jar",
+    "neoforge": "https://maven.neoforged.net/releases/net/neoforged/forge/1.20.1-{0}/forge-1.20.1-{0}-installer.jar",
+}
 FATAL = re.compile(r"Preparing crash report|Failed to start the minecraft server|Feature order cycle|Mixin apply .*failed|Mod loading has failed|Encountered an unexpected exception|requires .* or above|Missing or unsupported")
+BROKEN = re.compile(r"^.*(?:ERROR|WARN|Couldn't|Failed|Exception).*dungeonworld.*$", re.M)
+HARMLESS = re.compile(r"extra biome|Dungeon World:|is not correct. Correcting|moved too quickly")
 
 
 def download(url, target):
@@ -90,11 +98,12 @@ class Server:
 
 
 def main():
-    version, jar, files = sys.argv[1], pathlib.Path(sys.argv[2]).resolve(), sys.argv[3:]
+    (loader, version), jar, files = sys.argv[1].split(":"), pathlib.Path(sys.argv[2]).resolve(), sys.argv[3:]
     folder = pathlib.Path(os.environ.get("SERVER_DIR", "ci-server")).resolve()
     (folder / "mods").mkdir(parents=True, exist_ok=True)
-    installer = download(f"https://maven.neoforged.net/releases/net/neoforged/neoforge/{version}/neoforge-{version}-installer.jar", folder / "installer.jar")
-    subprocess.run(["java", "-jar", str(installer), "--installServer"], cwd=folder, check=True, stdout=subprocess.DEVNULL)
+    if not (folder / "run.sh").exists():
+        installer = download(INSTALLERS[loader].format(version), folder / "installer.jar")
+        subprocess.run(["java", "-jar", str(installer), "--installServer"], cwd=folder, check=True, stdout=subprocess.DEVNULL)
     shutil.copy(jar, folder / "mods")
     for entry in files:
         file_id, name = entry.split("/", 1)
@@ -102,7 +111,7 @@ def main():
         download(f"https://edge.forgecdn.net/files/{number // 1000}/{number % 1000}/{urllib.parse.quote(name)}", folder / "mods" / name)
     (folder / "eula.txt").write_text("eula=true\n")
     (folder / "user_jvm_args.txt").write_text("-Xmx4G\n")
-    (folder / "server.properties").write_text("online-mode=false\nmax-tick-time=60000\nlevel-seed=12345\nview-distance=6\n" f"enable-rcon=true\nrcon.port={RCON_PORT}\nrcon.password={RCON_PASSWORD}\n")
+    (folder / "server.properties").write_text("online-mode=false\nmax-tick-time=60000\nlevel-seed=12345\nview-distance=6\n" f"server-port={PORT}\nenable-rcon=true\nrcon.port={RCON_PORT}\nrcon.password={RCON_PASSWORD}\n")
     extra = [e for e in os.environ.get("EXTRA_BIOMES", "").split(",") if e]
     if extra:
         (folder / "config").mkdir(exist_ok=True)
@@ -124,6 +133,9 @@ def main():
     server.command("dungeonworld reset now")
     server.wait_for(r"Dungeon reset scheduled", 30)
     server.stop()
+    broken = [line for line in BROKEN.findall(server.text()) if not HARMLESS.search(line)]
+    if broken:
+        sys.exit("FAILED: the log blames Dungeon World:\n" + "\n".join(broken[:20]))
     skipped = [line for line in server.text().splitlines() if "Dungeon World:" in line]
     print("\n".join(skipped))
 

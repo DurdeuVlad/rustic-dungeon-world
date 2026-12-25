@@ -29,9 +29,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.LevelResource;
-import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraftforge.common.ForgeConfigSpec;
+import net.minecraftforge.event.server.ServerAboutToStartEvent;
+import net.minecraftforge.event.TickEvent;
 import org.slf4j.Logger;
 
 /**
@@ -54,13 +54,13 @@ public final class WeeklyReset {
     private static final Logger LOG = LogUtils.getLogger();
     private static final String SYSTEM_ZONE = "system";
     private static final Pattern ARCHIVE = Pattern.compile("(\\d+)-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}");
-    static final ModConfigSpec SPEC;
-    static final ModConfigSpec.BooleanValue ENABLED;
-    static final ModConfigSpec.EnumValue<WhenDue> WHEN_DUE;
-    static final ModConfigSpec.ConfigValue<String> ZONE;
-    static final ModConfigSpec.EnumValue<DayOfWeek> DAY;
-    static final ModConfigSpec.IntValue HOUR;
-    static final ModConfigSpec.IntValue KEEP_BACKUPS;
+    static final ForgeConfigSpec SPEC;
+    static final ForgeConfigSpec.BooleanValue ENABLED;
+    static final ForgeConfigSpec.EnumValue<WhenDue> WHEN_DUE;
+    static final ForgeConfigSpec.ConfigValue<String> ZONE;
+    static final ForgeConfigSpec.EnumValue<DayOfWeek> DAY;
+    static final ForgeConfigSpec.IntValue HOUR;
+    static final ForgeConfigSpec.IntValue KEEP_BACKUPS;
     private static long completedAt;
     private static long generation;
     private static boolean stopping;
@@ -283,9 +283,9 @@ public final class WeeklyReset {
         });
     }
 
-    static void tick(ServerTickEvent.Post event) {
+    static void tick(TickEvent.ServerTickEvent event) {
         MinecraftServer server = event.getServer();
-        if (stopping || server.getTickCount() % 20 != 0 || !scheduled(server)) {
+        if (event.phase != TickEvent.Phase.END || stopping || server.getTickCount() % 20 != 0 || !scheduled(server)) {
             return;
         }
         Instant now = Instant.now();
@@ -344,7 +344,7 @@ public final class WeeklyReset {
     }
 
     private static void stopServer(MinecraftServer server, String reason) throws IOException {
-        Files.writeString(server.getServerDirectory().resolve(".dungeon-world-restart-request"), reason + "\n");
+        Files.writeString(server.getServerDirectory().toPath().resolve(".dungeon-world-restart-request"), reason + "\n");
         stopping = true;
         broadcast(server, "stopping");
         server.halt(false);
@@ -366,7 +366,7 @@ public final class WeeklyReset {
     }
 
     static {
-        ModConfigSpec.Builder b = new ModConfigSpec.Builder();
+        ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
         ENABLED = b.comment("Reset the dungeon dimension every week. Dedicated servers only; in single player use /dungeonworld reset now.").define("enabled", true);
         WHEN_DUE = b.comment("What happens when the reset time passes while the server is running.",
                 "NEXT_RESTART: the dungeon resets the next time the server starts. Nothing is stopped.",

@@ -1,6 +1,7 @@
 package com.dwurdy.dungeonworld;
 
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -38,7 +39,9 @@ public final class PortalKitItem extends Item {
         DungeonWorld.prepareLanding(player);
         level.playSound(null, context.getClickedPos(), SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.BLOCKS, 1.0f, 0.8f);
         player.displayClientMessage(Component.translatable("dungeonworld.portal.created"), true);
-        context.getItemInHand().consume(1, player);
+        if (!player.getAbilities().instabuild) {
+            context.getItemInHand().shrink(1);
+        }
         return InteractionResult.CONSUME;
     }
 
@@ -64,7 +67,7 @@ public final class PortalKitItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("item.dungeonworld.portal_kit.tooltip").withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("item.dungeonworld.portal_kit.tooltip2").withStyle(ChatFormatting.GRAY));
     }

@@ -1,6 +1,8 @@
 # Dungeon World
 
-Timed expeditions into a shared dungeon dimension, for Minecraft 1.21.1 on NeoForge 21.1.172 or later. Needs When Dungeons Arise.
+Timed expeditions into a shared dungeon dimension, for Minecraft 1.20.1 on Forge 47.1.10 or later (NeoForge 47.1.106 works too, except beside Bosses'Rise 2.1.2, which does not start there). Needs When Dungeons Arise.
+
+This is the 1.20.1 branch (`ver/1.20.1`). Minecraft 1.21.1 on NeoForge lives on `master`.
 
 Formerly "Rustic Dungeon World" (renamed in 1.1.0). This repository was rebuilt from the compiled `rustic-dungeon-world-1.0.0.jar`, decompiled with CFR 0.152 and refactored since.
 
@@ -49,9 +51,9 @@ Use `nearest` instead of vanilla `/locate`: it searches a little per tick, while
 The recipe is `dungeonworld:portal_kit`; override it with a datapack or KubeJS to change the price.
 
 ## Dependencies
-Required: When Dungeons Arise (`dungeons_arise`) 2.1.64 or later. Optional: Bosses'Rise (`block_factorys_bosses`), Born in Chaos, In Control.
+Required: When Dungeons Arise (`dungeons_arise`) 2.1.57 or later. Optional: Bosses'Rise (`block_factorys_bosses`), Born in Chaos, In Control.
 
-Optional means optional: the Bosses'Rise and Born in Chaos structures (and the Born in Chaos chest loot) only load when that mod is installed, using NeoForge `neoforge:mod_loaded` load conditions. Without Born in Chaos the dungeon uses `dungeon_mix_without_born_in_chaos`, the same placement with only the When Dungeons Arise structures. Born in Chaos itself needs GeckoLib. Structures that an older version of these mods does not have yet are switched off by a built-in datapack (`src/main/resources/compat`).
+Optional means optional: the Bosses'Rise and Born in Chaos structures only load when that mod is installed, using Forge `forge:mod_loaded` load conditions. Forge before 47.2.5 reads a file before it checks those conditions, so a built-in datapack also hides the files of a missing mod. Without Born in Chaos the dungeon uses `dungeon_mix_without_born_in_chaos`, the same placement with only the When Dungeons Arise structures. Born in Chaos itself needs GeckoLib. Structures that an older version of these mods does not have yet are switched off by a built-in datapack (`src/main/resources/compat`).
 
 ## Mixing in biomes from other mods
 The dungeon's land is split into large regions, each with one of four built-in biomes. You can let regions use biomes from any mod instead, in two ways (both are combined):
@@ -60,7 +62,7 @@ The dungeon's land is split into large regions, each with one of four built-in b
 ```toml
 [biomes]
 	# Biome ids ("modid:biome") or biome tags ("#modid:tag")
-	extraBiomes = ["biomesoplenty:lavender_field", "#c:is_jungle"]
+	extraBiomes = ["biomesoplenty:lavender_field", "#minecraft:is_jungle"]
 	# Percent of land regions that use an extra biome (0 to 100)
 	extraBiomeChance = 35
 ```
@@ -78,10 +80,17 @@ How it behaves:
 - A biome that lists its features in a conflicting order (the "Feature order cycle found" crash) is skipped with a warning.
 - Changes apply to chunks generated after a restart. Chunks that already exist keep their biome, so expect seams until the next weekly reset regenerates the dimension.
 
-## Build
-`./gradlew build` → `build/libs/dungeonworld-<version>.jar` (JDK 21).
+## Differences from the 1.21.1 version
+- When Dungeons Arise has no Mining Complex and no Kisegi Sanctuary for 1.20.1. The Small Prairie House takes their place, so 39 of its structures appear.
+- There is no settings screen in the mod list. Edit the files in `config/` instead.
+- Armadillos and bogged do not exist in 1.20.1; more skeletons spawn instead of bogged when Born in Chaos is missing.
 
-`.github/workflows/compat.yml` boots real servers with 11 combinations of mods and generates part of the dungeon on each.
+## Build
+`./gradlew build` → `build/libs/dungeonworld-<version>+mc1.20.1-forge.jar` (JDK 17). Release tags on this branch are `v<version>-mc1.20.1`.
+
+`tools/ci/boot_server.py` runs one of those combinations on your own machine.
+
+`.github/workflows/compat.yml` boots real servers with 8 combinations of mods and generates part of the dungeon on each.
 
 ## License
 

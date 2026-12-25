@@ -1,24 +1,3 @@
-/*
- * Decompiled with CFR 0.152.
- * 
- * Could not load the following classes:
- *  net.minecraft.core.Holder
- *  net.minecraft.core.RegistryAccess
- *  net.minecraft.core.registries.Registries
- *  net.minecraft.world.level.ChunkPos
- *  net.minecraft.world.level.LevelHeightAccessor
- *  net.minecraft.world.level.biome.Biome
- *  net.minecraft.world.level.biome.BiomeSource
- *  net.minecraft.world.level.chunk.ChunkGenerator
- *  net.minecraft.world.level.levelgen.RandomState
- *  net.minecraft.world.level.levelgen.structure.Structure
- *  net.minecraft.world.level.levelgen.structure.StructureStart
- *  net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager
- *  org.spongepowered.asm.mixin.Mixin
- *  org.spongepowered.asm.mixin.injection.At
- *  org.spongepowered.asm.mixin.injection.Inject
- *  org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable
- */
 package com.dwurdy.dungeonworld.mixin;
 
 import com.dwurdy.dungeonworld.StructurePolicy;
