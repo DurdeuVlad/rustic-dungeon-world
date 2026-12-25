@@ -184,6 +184,9 @@ public final class DungeonWorld {
         TRANSFERRING.add(p.getUUID());
         try {
             p.teleportTo(target, x, y, z, Set.of(), yaw, 0.0f);
+            // The player's own tick ends by restoring the position it started with. Without this the player
+            // stands at the old coordinates in the new dimension until their client answers.
+            p.connection.resetPosition();
             p.setDeltaMovement(0.0, 0.0, 0.0);
             p.fallDistance = 0.0f;
             // Still the block below the old position: the next tick would look it up in the new

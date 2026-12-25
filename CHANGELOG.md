@@ -14,6 +14,9 @@ Dungeon World is now also available for Minecraft 1.20.1 on Forge, with everythi
 - There is no settings screen in the mod list. Change the settings in the `config` folder.
 - Worlds cannot be moved between the two versions.
 
+### Fixed since 1.3.1
+- After an extraction the server placed the player at the dungeon coordinates in the Overworld for a moment before they appeared at their portal.
+
 ## 1.3.1 - 2026-12-24
 
 The pointer now leads to the nearest extraction zone. Only the server needs this update: players with 1.3.0 can still join.
