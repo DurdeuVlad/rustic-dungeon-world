@@ -1,39 +1,76 @@
 plugins {
     id 'java-library'
-    id 'net.neoforged.gradle.userdev' version '7.0.185'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.151'
 }
+
+// Branch ver/1.20.1: Minecraft 1.20.1 on Forge (Java 17). master carries the NeoForge 1.21.1 line.
+// Both keep the mod id, so ids, configs and datapacks are the same on both.
 
 group = 'com.dwurdy'
-version = mod_version
+version = "${mod_version}+mc${minecraft_version}-forge"
 
-java {
-    toolchain.languageVersion = JavaLanguageVersion.of(21)
+base {
+    archivesName = mod_id
 }
 
-// ./gradlew runClient / runServer. Put other mods' jars in runs/<name>/mods to test beside them.
-// Join a server with: -PmcUser=Name -PmcServer=127.0.0.1:25565 -PmcDir=clientB
-runs {
-    configureEach {
-        modSource sourceSets.main
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(17)
+}
+
+legacyForge {
+    enable {
+        neoForgeVersion = "${minecraft_version}-${forge_version}"
     }
-    client {
-        if (project.hasProperty('mcDir')) {
-            workingDirectory = file("runs/${project.mcDir}")
+
+    // ./gradlew runClient / runServer. These are development runs without other mods: mods from
+    // CurseForge need the release jar on a normal Forge install (see tools/ci/boot_server.py).
+    // Join a server with: -PmcUser=Name -PmcServer=127.0.0.1:25565 -PmcDir=clientB
+    runs {
+        client {
+            client()
+            if (project.hasProperty('mcDir')) {
+                gameDirectory = file("runs/${project.mcDir}")
+            }
+            if (project.hasProperty('mcUser')) {
+                programArguments.addAll '--username', project.mcUser.toString()
+            }
+            if (project.hasProperty('mcServer')) {
+                programArguments.addAll '--quickPlayMultiplayer', project.mcServer.toString()
+            }
         }
-        if (project.hasProperty('mcUser')) {
-            arguments.addAll '--username', project.mcUser
-        }
-        if (project.hasProperty('mcServer')) {
-            arguments.addAll '--quickPlayMultiplayer', project.mcServer
+        server {
+            server()
+            programArgument '--nogui'
         }
     }
-    server {
-        arguments.add '--nogui'
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
     }
+
+    addModdingDependenciesTo sourceSets.test
+}
+
+mixin {
+    add sourceSets.main, "${mod_id}.refmap.json"
+    config "${mod_id}.mixins.json"
+    config "${mod_id}.compat.mixins.json"
 }
 
 dependencies {
-    implementation "net.neoforged:neoforge:${neo_version}"
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+
+    // Forge 1.20.1 has no MixinExtras of its own, so the jar carries it.
+    compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:${mixinextras_version}"))
+    implementation("io.github.llamalad7:mixinextras-forge:${mixinextras_version}")
+    jarJar("io.github.llamalad7:mixinextras-forge:${mixinextras_version}") {
+        version {
+            strictly "[${mixinextras_version},)"
+            prefer mixinextras_version
+        }
+    }
 
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
@@ -44,23 +81,56 @@ test {
     useJUnitPlatform()
     // Data checks read the mod's JSON straight from the source tree.
     systemProperty 'dungeonworld.resources', file('src/main/resources').absolutePath
+    // The development jar of Forge keeps the signatures of the original while its classes differ, so a
+    // plain JVM refuses to load it. The tests run on copies without the signature files.
+    doFirst {
+        def unsigned = layout.buildDirectory.dir('unsigned-test-jars').get().asFile
+        unsigned.mkdirs()
+        classpath = files(classpath.files.collect { File jar ->
+            if (!jar.isFile() || !jar.name.endsWith('.jar')) {
+                return jar
+            }
+            def zip = new java.util.zip.ZipFile(jar)
+            boolean signed = zip.entries().toList().any { it.name ==~ /META-INF\/[^\/]+\.(SF|RSA|DSA|EC)/ }
+            zip.close()
+            if (!signed) {
+                return jar
+            }
+            def copy = new File(unsigned, jar.name)
+            if (!copy.exists() || copy.lastModified() < jar.lastModified()) {
+                ant.zip(destfile: copy) {
+                    zipfileset(src: jar, excludes: 'META-INF/*.SF,META-INF/*.RSA,META-INF/*.DSA,META-INF/*.EC')
+                }
+            }
+            return copy
+        })
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
 }
 
 jar {
+    from(rootDir) {
+        include 'LICENSE'
+    }
     manifest {
         attributes([
             'Specification-Title'   : mod_name,
             'Specification-Vendor'  : mod_authors,
             'Implementation-Title'  : mod_name,
-            'Implementation-Version': mod_version
+            'Implementation-Version': mod_version,
+            'MixinConfigs'          : "${mod_id}.mixins.json,${mod_id}.compat.mixins.json"
         ])
     }
 }
 
 processResources {
-    def props = [mod_version: mod_version]
+    def props = [mod_version: mod_version, forge_min: forge_min]
     inputs.properties props
-    filesMatching('META-INF/neoforge.mods.toml') {
+    filesMatching('META-INF/mods.toml') {
         expand props
     }
 }

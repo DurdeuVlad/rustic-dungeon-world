@@ -1,21 +1,3 @@
-/*
- * Decompiled with CFR 0.152.
- * 
- * Could not load the following classes:
- *  net.minecraft.advancements.critereon.LocationPredicate$Builder
- *  net.minecraft.core.registries.Registries
- *  net.minecraft.resources.ResourceKey
- *  net.minecraft.resources.ResourceLocation
- *  net.minecraft.tags.TagKey
- *  net.minecraft.world.level.storage.loot.LootPool
- *  net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer$Builder
- *  net.minecraft.world.level.storage.loot.entries.TagEntry
- *  net.minecraft.world.level.storage.loot.predicates.LocationCheck
- *  net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition
- *  net.minecraft.world.level.storage.loot.providers.number.ConstantValue
- *  net.minecraft.world.level.storage.loot.providers.number.NumberProvider
- *  net.neoforged.neoforge.event.LootTableLoadEvent
- */
 package com.dwurdy.dungeonworld;
 
 import com.dwurdy.dungeonworld.DungeonWorld;
@@ -32,7 +14,7 @@ import net.minecraft.world.level.storage.loot.predicates.LocationCheck;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.NumberProvider;
-import net.neoforged.neoforge.event.LootTableLoadEvent;
+import net.minecraftforge.event.LootTableLoadEvent;
 
 public final class DungeonRelicLoot {
     static boolean target(ResourceLocation id) {
@@ -45,7 +27,7 @@ public final class DungeonRelicLoot {
         }
         float[] chances = new float[]{0.25f, 0.12f, 0.05f, 0.01f};
         for (int tier = 1; tier <= 4; ++tier) {
-            event.getTable().addPool(LootPool.lootPool().name("dungeonworld_relic_tier_" + tier).setRolls((NumberProvider)ConstantValue.exactly((float)1.0f)).add((LootPoolEntryContainer.Builder)TagEntry.expandTag((TagKey)TagKey.create((ResourceKey)Registries.ITEM, (ResourceLocation)ResourceLocation.parse((String)("rpg_series:loot_tier/tier_" + tier + "_relics"))))).when(LocationCheck.checkLocation((LocationPredicate.Builder)LocationPredicate.Builder.location().setDimension(DungeonWorld.DIMENSION))).when(LootItemRandomChanceCondition.randomChance((float)chances[tier - 1])).build());
+            event.getTable().addPool(LootPool.lootPool().name("dungeonworld_relic_tier_" + tier).setRolls((NumberProvider)ConstantValue.exactly((float)1.0f)).add((LootPoolEntryContainer.Builder)TagEntry.expandTag((TagKey)TagKey.create((ResourceKey)Registries.ITEM, (ResourceLocation)new ResourceLocation(("rpg_series:loot_tier/tier_" + tier + "_relics"))))).when(LocationCheck.checkLocation((LocationPredicate.Builder)LocationPredicate.Builder.location().setDimension(DungeonWorld.DIMENSION))).when(LootItemRandomChanceCondition.randomChance((float)chances[tier - 1])).build());
         }
     }
 }

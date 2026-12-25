@@ -1,9 +1,9 @@
 {
-    "neoforge:conditions": [
+    "forge:conditions": [
         {
-            "type": "neoforge:not",
+            "type": "forge:not",
             "value": {
-                "type": "neoforge:mod_loaded",
+                "type": "forge:mod_loaded",
                 "modid": "born_in_chaos_v1"
             }
         }
@@ -104,10 +104,6 @@
             "weight": 220
         },
         {
-            "structure": "dungeonworld:dungeons_arise_kisegi_sanctuary",
-            "weight": 220
-        },
-        {
             "structure": "dungeonworld:dungeons_arise_lighthouse",
             "weight": 220
         },
@@ -117,10 +113,6 @@
         },
         {
             "structure": "dungeonworld:dungeons_arise_merchant_campsite",
-            "weight": 220
-        },
-        {
-            "structure": "dungeonworld:dungeons_arise_mining_complex",
             "weight": 220
         },
         {
@@ -157,6 +149,10 @@
         },
         {
             "structure": "dungeonworld:dungeons_arise_small_blimp",
+            "weight": 220
+        },
+        {
+            "structure": "dungeonworld:dungeons_arise_small_prairie_house",
             "weight": 220
         },
         {

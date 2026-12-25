@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.1+mc1.20.1 - 2026-12-25
+
+Dungeon World is now also available for Minecraft 1.20.1 on Forge, with everything from version 1.3.1: craftable portal kits, the timer with a pointer to the way out, extraction zones and the weekly reset. The server and every player need it.
+
+### Needs
+- Forge 47.1.10 or later
+- When Dungeons Arise 2.1.57 or later
+- Optional: Born in Chaos 1.7.4 or later, Bosses' Rise 1.0.9 or later, In Control
+
+### Different from the 1.21.1 version
+- When Dungeons Arise has no Mining Complex and no Kisegi Sanctuary for 1.20.1. The Small Prairie House takes their place.
+- There is no settings screen in the mod list. Change the settings in the `config` folder.
+- Worlds cannot be moved between the two versions.
+
 ## 1.3.1 - 2026-12-24
 
 The pointer now leads to the nearest extraction zone. Only the server needs this update: players with 1.3.0 can still join.

@@ -1,18 +1,24 @@
 package com.dwurdy.dungeonworld;
 
 import java.nio.file.Files;
+import java.nio.file.Path;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.event.AddPackFindersEvent;
-import net.neoforged.neoforgespi.language.IModFileInfo;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.event.AddPackFindersEvent;
+import net.minecraftforge.resource.PathPackResources;
+import net.minecraftforge.forgespi.language.IModFileInfo;
 
 /**
  * Keeps worlds loading beside older versions of the structure mods. A structure that points at
- * content its mod does not have yet stops every world from loading, so those structures are switched
- * off by a small built-in datapack (see {@code compat/} in the mod's resources).
+ * content its mod does not have yet stops every world from loading, so small built-in datapacks switch
+ * those structures off or replace them with the older form (see {@code compat/} in the mod's resources).
+ *
+ * <p>The same goes for a missing optional mod on Forge before 47.2.5: it reads a file before it checks the
+ * file's {@code forge:conditions}, and what was read stops the world from loading. The {@code without_*} packs
+ * hide those files from the start.
  */
 final class OlderModVersions {
     private OlderModVersions() {
@@ -22,11 +28,20 @@ final class OlderModVersions {
         if (event.getPackType() != PackType.SERVER_DATA) {
             return;
         }
-        if (lacks("dungeons_arise", "data/dungeons_arise/worldgen/template_pool/mining_complex/mining_complex_start.json")) {
-            add(event, "no_mining_complex");
+        if (!ModList.get().isLoaded("born_in_chaos_v1")) {
+            add(event, "without_born_in_chaos");
         }
-        if (lacks("block_factorys_bosses", "data/block_factorys_bosses/structure/kraken_ship_seed.nbt")) {
+        if (!ModList.get().isLoaded("block_factorys_bosses")) {
+            add(event, "without_bosses_rise");
+        }
+        if (lacks("dungeons_arise", "data/dungeons_arise/worldgen/template_pool/keep_kayra/keep_kayra_start.json")) {
+            add(event, "old_keep_kayra");
+        }
+        if (lacks("block_factorys_bosses", "data/block_factorys_bosses/worldgen/template_pool/kraken_ship_seed.json")) {
             add(event, "no_kraken_ship");
+        }
+        if (lacks("block_factorys_bosses", "net/unusual/block_factorys_bosses/structures/UnderworldArenaStructure.class")) {
+            add(event, "old_underworld_arena");
         }
     }
 
@@ -36,7 +51,9 @@ final class OlderModVersions {
     }
 
     private static void add(AddPackFindersEvent event, String name) {
-        event.addPackFinders(DungeonWorld.id("compat/" + name), PackType.SERVER_DATA,
-            Component.literal("Dungeon World: " + name.replace('_', ' ')), PackSource.BUILT_IN, true, Pack.Position.TOP);
+        Path folder = ModList.get().getModFileById(DungeonWorld.ID).getFile().findResource("compat", name);
+        Pack pack = Pack.readMetaAndCreate("dungeonworld:compat/" + name, Component.literal("Dungeon World: " + name.replace('_', ' ')), true,
+            id -> new PathPackResources(id, true, folder), PackType.SERVER_DATA, Pack.Position.TOP, PackSource.BUILT_IN);
+        event.addRepositorySource(packs -> packs.accept(pack));
     }
 }

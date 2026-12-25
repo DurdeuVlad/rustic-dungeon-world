@@ -1,5 +1,5 @@
 {
-    "type":  "minecraft:jigsaw",
+    "type":  "dungeons_arise:generic_structures",
     "start_pool":  "dungeons_arise:enigmatic/lighthouse/lighthouse_start",
     "size":  7,
     "biomes":  [
@@ -73,6 +73,5 @@
                      },
     "project_start_to_heightmap":  "WORLD_SURFACE_WG",
     "use_expansion_hack":  false,
-    "liquid_settings":  "ignore_waterlogging",
     "terrain_adaptation":  "beard_box"
 }

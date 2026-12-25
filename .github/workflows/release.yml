@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["v*-mc1.20.1"]
   workflow_dispatch:
 
 permissions:
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 17
 
       - uses: gradle/actions/setup-gradle@v4
 
@@ -28,9 +28,10 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         run: |
           tag="${GITHUB_REF_NAME#v}"
+          tag="${tag%-mc1.20.1}"
           version="$(grep -E '^mod_version=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')"
           if [ "$tag" != "$version" ]; then
-            echo "::error::tag 'v$tag' does not match gradle.properties mod_version '$version'"
+            echo "::error::tag '$GITHUB_REF_NAME' does not match gradle.properties mod_version '$version' (expected v$version-mc1.20.1)"
             exit 1
           fi
 
@@ -41,14 +42,14 @@ jobs:
       - name: Verify metadata version parity
         run: |
           ver=$(grep -E '^mod_version=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
-          nf=$(grep -oE '^[[:space:]]*version="[^"]+"' build/resources/main/META-INF/neoforge.mods.toml | head -1 | grep -oE '"[^"]+"' | tr -d '"')
-          echo "gradle.properties=$ver neoforge.mods.toml=$nf"
-          if [ "$nf" != "$ver" ]; then
-            echo "::error::version skew between gradle.properties and neoforge.mods.toml"
+          toml=$(grep -oE '^[[:space:]]*version="[^"]+"' build/resources/main/META-INF/mods.toml | head -1 | grep -oE '"[^"]+"' | tr -d '"')
+          echo "gradle.properties=$ver mods.toml=$toml"
+          if [ "$toml" != "$ver" ]; then
+            echo "::error::version skew between gradle.properties and mods.toml"
             exit 1
           fi
-          if [ ! -f "build/libs/dungeonworld-$ver.jar" ]; then
-            echo "::error::missing expected artifact build/libs/dungeonworld-$ver.jar"
+          if [ ! -f "build/libs/dungeonworld-$ver+mc1.20.1-forge.jar" ]; then
+            echo "::error::missing expected artifact build/libs/dungeonworld-$ver+mc1.20.1-forge.jar"
             exit 1
           fi
 
@@ -72,15 +73,21 @@ jobs:
           echo "releasetype=$t" >> "$GITHUB_OUTPUT"
           echo "resolved: version=$v releasetype=$t"
 
+      - name: Changelog of this version
+        run: |
+          awk '/^## /{n++} n==1' CHANGELOG.md > release-notes.md
+          cat release-notes.md
+          grep -qF "## ${{ steps.meta.outputs.version }}+mc1.20.1" release-notes.md
+
       - name: Draft release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           draft: true
-          generate_release_notes: true
+          make_latest: false
+          name: Dungeon World ${{ steps.meta.outputs.version }} for Minecraft 1.20.1 (Forge)
           fail_on_unmatched_files: true
-          body: |
-            **Dungeon World ${{ github.ref_name }}** — NeoForge 21.1+ (MC 1.21.1). `checksums.txt` covers the jar.
+          body_path: release-notes.md
           files: |
             build/libs/dungeonworld-*.jar
             checksums.txt
@@ -95,13 +102,13 @@ jobs:
           curseforge-id: ${{ vars.CURSEFORGE_PROJECT_ID }}
           curseforge-token: ${{ secrets.CURSEFORGE_API_TOKEN }}
           files: build/libs/dungeonworld-*.jar
-          name: Dungeon World ${{ steps.meta.outputs.version }} for NeoForge (MC 1.21.1)
-          version: ${{ steps.meta.outputs.version }}
+          name: Dungeon World ${{ steps.meta.outputs.version }} for Forge (MC 1.20.1)
+          version: ${{ steps.meta.outputs.version }}+mc1.20.1
           version-type: ${{ steps.meta.outputs.releasetype }}
-          changelog-file: CHANGELOG.md
-          loaders: neoforge
-          game-versions: 1.21.1
-          java: 21
+          changelog-file: release-notes.md
+          loaders: forge
+          game-versions: 1.20.1
+          java: 17
           dependencies: |
             when-dungeons-arise(required)
             born-in-chaos(optional)

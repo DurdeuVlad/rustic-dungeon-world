@@ -1,5 +1,6 @@
 package com.dwurdy.dungeonworld;
 
+import com.mojang.datafixers.util.Either;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -19,21 +20,21 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ChunkLevel;
-import net.minecraft.server.level.ChunkResult;
+import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureCheckResult;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.TickEvent;
 
 /**
  * Finds the nearest extraction zone without stalling the server.
@@ -122,8 +123,8 @@ public final class ExtractionFinder {
         return dx * dx + dz * dz;
     }
 
-    static void tick(LevelTickEvent.Post event) {
-        if (QUEUE.isEmpty() || !(event.getLevel() instanceof ServerLevel level) || !DungeonWorld.dungeon(level)) {
+    static void tick(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || QUEUE.isEmpty() || !(event.level instanceof ServerLevel level) || !DungeonWorld.dungeon(level)) {
             return;
         }
         long deadline = System.nanoTime() + BUDGET_NANOS;
@@ -152,7 +153,7 @@ public final class ExtractionFinder {
         }
         Structure structure = search.structure.value();
         if (search.loading == null) {
-            if (level.structureManager().checkStructurePresence(chunk, structure, search.placement, false) == StructureCheckResult.START_NOT_PRESENT) {
+            if (level.structureManager().checkStructurePresence(chunk, structure, false) == StructureCheckResult.START_NOT_PRESENT) {
                 return remember(chunk, Optional.empty());
             }
             level.getChunkSource().addRegionTicket(TICKET, chunk, TICKET_DISTANCE, chunk);
@@ -181,8 +182,8 @@ public final class ExtractionFinder {
     }
 
     /** The zone in a loaded chunk, empty if it has none, or null if the chunk could not be loaded. */
-    static Optional<BlockPos> loaded(ChunkResult<ChunkAccess> result, Structure structure) {
-        ChunkAccess chunk = result == null ? null : result.orElse(null);
+    static Optional<BlockPos> loaded(Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure> result, Structure structure) {
+        ChunkAccess chunk = result == null ? null : result.left().orElse(null);
         return chunk == null ? null : zoneIn(chunk, structure);
     }
 

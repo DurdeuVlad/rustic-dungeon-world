@@ -1,6 +1,14 @@
 {
   "pack": {
-    "pack_format": 48,
+    "pack_format": 15,
     "description": "Dungeon World without the Kraken Ship of Bosses' Rise 2.1"
+  },
+  "filter": {
+    "block": [
+      {
+        "namespace": "^dungeonworld$",
+        "path": "^worldgen/structure/block_factorys_bosses_kraken_ship\\.json$"
+      }
+    ]
   }
 }

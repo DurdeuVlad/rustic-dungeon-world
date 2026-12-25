@@ -18,8 +18,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.common.util.BlockSnapshot;
-import net.neoforged.neoforge.event.EventHooks;
+import net.minecraftforge.common.util.BlockSnapshot;
+import net.minecraftforge.event.ForgeEventFactory;
 
 /**
  * Shape of a dungeon portal: a 4x5 frame around a 2x3 portal, with a 2x2 step in front of it.
@@ -95,7 +95,7 @@ public final class PortalStructure {
     /** Builds the portal-kit version, respecting spawn protection and claim mods. */
     static Result buildCrafted(ServerPlayer player, BlockPos corner, Direction facing) {
         ServerLevel level = player.serverLevel();
-        AABB area = AABB.encapsulatingFullBlocks(corner, at(corner, facing, 3, 4, 2));
+        AABB area = fullBlocks(corner, at(corner, facing, 3, 4, 2));
         if (!clear(level, corner, facing) || !level.getEntitiesOfClass(LivingEntity.class, area).isEmpty()) {
             return Result.NO_SPACE;
         }
@@ -114,11 +114,11 @@ public final class PortalStructure {
             before.add(BlockSnapshot.create(level.dimension(), level, pos));
             level.setBlock(pos, state, FLAGS);
         });
-        if (EventHooks.onMultiBlockPlace(player, before, Direction.UP)) {
+        if (ForgeEventFactory.onMultiBlockPlace(player, before, Direction.UP)) {
             Collections.reverse(before);
             changing = true;
             try {
-                before.forEach(snapshot -> snapshot.restore(FLAGS));
+                before.forEach(snapshot -> snapshot.restore(true, false));
             } finally {
                 changing = false;
             }
@@ -126,6 +126,10 @@ public final class PortalStructure {
         }
         blocks.forEach((pos, state) -> level.blockUpdated(pos, state.getBlock()));
         return Result.BUILT;
+    }
+
+    private static AABB fullBlocks(BlockPos a, BlockPos b) {
+        return new AABB(a).minmax(new AABB(b));
     }
 
     /** True while this class takes portal blocks away itself, which must not give a kit back for each of them. */

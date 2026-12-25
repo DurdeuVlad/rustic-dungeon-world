@@ -1,5 +1,6 @@
 package com.dwurdy.dungeonworld;
 
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import java.util.Arrays;
 import net.minecraft.util.KeyDispatchDataCodec;
@@ -8,7 +9,7 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 /** Density function: how much of the smoother forest terrain a column gets instead of the rugged one. */
 public final class ForestTerrainMask
 implements DensityFunction.SimpleFunction {
-    public static final MapCodec<ForestTerrainMask> CODEC = MapCodec.unit(new ForestTerrainMask());
+    public static final Codec<ForestTerrainMask> CODEC = MapCodec.unit(new ForestTerrainMask()).codec();
 
     public double compute(DensityFunction.FunctionContext context) {
         return ForestTerrainMask.weight(context.blockX(), context.blockZ());

@@ -2,7 +2,6 @@ package com.dwurdy.dungeonworld.mixin;
 
 import com.dwurdy.dungeonworld.DungeonWorld;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import java.util.Optional;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
@@ -16,8 +15,10 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(PlayerList.class)
 public abstract class LoginAfterRunMixin {
     @ModifyReturnValue(method = "load", at = @At("RETURN"))
-    private Optional<CompoundTag> dungeonworld$joinAtPortal(Optional<CompoundTag> saved, ServerPlayer player) {
-        saved.ifPresent(tag -> DungeonWorld.joinAtPortal(player, tag));
+    private CompoundTag dungeonworld$joinAtPortal(CompoundTag saved, ServerPlayer player) {
+        if (saved != null) {
+            DungeonWorld.joinAtPortal(player, saved);
+        }
         return saved;
     }
 }

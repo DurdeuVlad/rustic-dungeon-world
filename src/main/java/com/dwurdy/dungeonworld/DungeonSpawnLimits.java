@@ -1,13 +1,3 @@
-/*
- * Decompiled with CFR 0.152.
- * 
- * Could not load the following classes:
- *  net.minecraft.server.level.ServerLevel
- *  net.minecraft.world.entity.Entity
- *  net.minecraft.world.entity.Mob
- *  net.minecraft.world.level.Level
- *  net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent
- */
 package com.dwurdy.dungeonworld;
 
 import com.dwurdy.dungeonworld.DungeonWorld;
@@ -15,14 +5,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
+import net.minecraftforge.event.entity.living.MobSpawnEvent;
 
 public final class DungeonSpawnLimits {
     public static final String TAG = "rustic_dungeon_free_spawn";
     public static final int GLOBAL_LIMIT = 120;
     public static final int LOCAL_LIMIT = 40;
 
-    static void finalizeSpawn(FinalizeSpawnEvent event) {
+    static void finalizeSpawn(MobSpawnEvent.FinalizeSpawn event) {
         ServerLevel level;
         Level level2;
         Mob mob = event.getEntity();

@@ -1,6 +1,6 @@
 package com.dwurdy.dungeonworld;
 
-import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.Codec;
 import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.world.level.levelgen.DensityFunction;
 
@@ -10,7 +10,7 @@ import net.minecraft.world.level.levelgen.DensityFunction;
  * filled layer by layer.
  */
 public final class ColumnCache implements DensityFunction {
-    public static final MapCodec<ColumnCache> CODEC = DensityFunction.HOLDER_HELPER_CODEC.fieldOf("argument").xmap(ColumnCache::new, cache -> cache.argument);
+    public static final Codec<ColumnCache> CODEC = DensityFunction.HOLDER_HELPER_CODEC.fieldOf("argument").xmap(ColumnCache::new, cache -> cache.argument).codec();
     private static final int MASK = 15;
 
     private final DensityFunction argument;
