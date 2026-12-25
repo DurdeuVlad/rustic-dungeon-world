@@ -106,7 +106,9 @@ jobs:
           version: ${{ steps.meta.outputs.version }}+mc1.20.1
           version-type: ${{ steps.meta.outputs.releasetype }}
           changelog-file: release-notes.md
-          loaders: forge
+          loaders: |
+            forge
+            neoforge
           game-versions: 1.20.1
           java: 17
           dependencies: |

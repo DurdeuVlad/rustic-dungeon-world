@@ -1,6 +1,6 @@
 # Dungeon World
 
-Timed expeditions into a shared dungeon dimension, for Minecraft 1.20.1 on Forge 47.1.10 or later. Needs When Dungeons Arise.
+Timed expeditions into a shared dungeon dimension, for Minecraft 1.20.1 on Forge 47.1.10 or later (NeoForge 47.1.106 works too, except beside Bosses'Rise 2.1.2, which does not start there). Needs When Dungeons Arise.
 
 This is the 1.20.1 branch (`ver/1.20.1`). Minecraft 1.21.1 on NeoForge lives on `master`.
 

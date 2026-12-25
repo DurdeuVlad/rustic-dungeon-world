@@ -5,7 +5,7 @@
 Dungeon World is now also available for Minecraft 1.20.1 on Forge, with everything from version 1.3.1: craftable portal kits, the timer with a pointer to the way out, extraction zones and the weekly reset. The server and every player need it.
 
 ### Needs
-- Forge 47.1.10 or later
+- Forge 47.1.10 or later. NeoForge 47.1.106 works too, but Bosses' Rise 2.1.2 does not start on it.
 - When Dungeons Arise 2.1.57 or later
 - Optional: Born in Chaos 1.7.4 or later, Bosses' Rise 1.0.9 or later, In Control
 
