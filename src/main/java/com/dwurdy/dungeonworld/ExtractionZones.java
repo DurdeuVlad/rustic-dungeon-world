@@ -18,8 +18,9 @@ public final class ExtractionZones {
 
     static BlockPos zone(ServerPlayer player) {
         BlockPos feet = player.blockPosition();
-        for (int dx = -3; dx <= 3; ++dx) {
-            for (int dz = -3; dz <= 3; ++dz) {
+        int radius = DungeonSettings.EXTRACTION_RADIUS.get();
+        for (int dx = -radius; dx <= radius; ++dx) {
+            for (int dz = -radius; dz <= radius; ++dz) {
                 BlockPos pos = feet.offset(dx, -1, dz);
                 if (player.level().getBlockState(pos).is(DungeonWorld.EXTRACTION.get())) {
                     return pos;
@@ -40,10 +41,10 @@ public final class ExtractionZones {
         UUID id = player.getUUID();
         boolean running = player.isAlive() && DungeonWorld.dungeon(player.level()) && DungeonWorld.data(player).getLong("endsAt") > System.currentTimeMillis();
         BlockPos marker = running ? zone(player) : null;
-        int needed = DungeonWorld.EXTRACTION_SECONDS.get();
+        int needed = DungeonSettings.EXTRACTION_SECONDS.get();
         if (marker == null) {
             if (WAITING.remove(id) != null && running) {
-                player.displayClientMessage(Component.translatable("dungeonworld.extract.interrupted", needed), true);
+                player.displayClientMessage(Texts.of("extract.interrupted", needed), true);
             }
             return;
         }
@@ -55,14 +56,14 @@ public final class ExtractionZones {
         long remaining = Math.max(0L, needed - (now - progress.started()) / 20L);
         if (remaining == 0L) {
             WAITING.remove(id);
-            int percent = DungeonWorld.EXTRACTION_COOLDOWN_PERCENT.get();
-            long wait = DungeonWorld.COOLDOWN_SECONDS.get() * (long) percent / 100L;
+            int percent = DungeonSettings.EXTRACTION_COOLDOWN_PERCENT.get();
+            long wait = DungeonSettings.COOLDOWN_SECONDS.get() * (long) percent / 100L;
             Component text = wait > 0L
-                ? Component.translatable("dungeonworld.extract.done", DungeonWorld.clock(wait))
-                : Component.translatable("dungeonworld.extract.done_ready");
-            DungeonWorld.finish(player, text, System.currentTimeMillis(), percent);
+                ? Texts.of("extract.done", DungeonWorld.clock(wait))
+                : Texts.of("extract.done_ready");
+            DungeonWorld.finish(player, text, System.currentTimeMillis(), Ending.EXTRACTED);
         } else if (player.tickCount % 20 == 0) {
-            player.displayClientMessage(Component.translatable("dungeonworld.extract.progress", remaining), true);
+            player.displayClientMessage(Texts.of("extract.progress", remaining), true);
         }
     }
 

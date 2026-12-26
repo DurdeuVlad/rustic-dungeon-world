@@ -29,18 +29,17 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
-import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
@@ -72,24 +71,22 @@ public final class DungeonWorld {
     private static final String DATA = "dungeonworld";
     private static final String PREVIOUS_MODE = "previousMode";
     private static final Set<UUID> TRANSFERRING;
-    private static final ModConfigSpec SPEC;
-    public static final ModConfigSpec.IntValue RUN_SECONDS;
-    public static final ModConfigSpec.IntValue COOLDOWN_SECONDS;
-    public static final ModConfigSpec.IntValue EXTRACTION_SECONDS;
-    public static final ModConfigSpec.IntValue EXTRACTION_COOLDOWN_PERCENT;
-    public static final ModConfigSpec.BooleanValue EXTRACTION_HINT;
-    public static final ModConfigSpec.BooleanValue PORTAL_KITS;
-    public static final ModConfigSpec.BooleanValue PROTECT_DUNGEON;
-    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> EXTRA_BIOMES;
-    public static final ModConfigSpec.IntValue EXTRA_BIOME_CHANCE;
 
     public DungeonWorld(IEventBus bus, ModContainer container) {
         BLOCKS.register(bus);
         ITEMS.register(bus);
         BIOME_SOURCES.register(bus);
         DENSITIES.register(bus);
-        container.registerConfig(ModConfig.Type.COMMON, SPEC);
+        container.registerConfig(ModConfig.Type.COMMON, DungeonSettings.SPEC);
         container.registerConfig(ModConfig.Type.COMMON, WeeklyReset.SPEC, "dungeonworld-reset.toml");
+        container.registerConfig(ModConfig.Type.COMMON, Texts.SPEC, "dungeonworld-messages.toml");
+        NeoForge.EVENT_BUS.addListener(Permissions::register);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Permissions::login);
+        NeoForge.EVENT_BUS.addListener(DungeonRules::login);
+        NeoForge.EVENT_BUS.addListener(DungeonRules::tick);
+        NeoForge.EVENT_BUS.addListener(PlayerRules::damage);
+        NeoForge.EVENT_BUS.addListener(PlayerRules::joinLevel);
+        NeoForge.EVENT_BUS.addListener(PlayerRules::command);
         NeoForge.EVENT_BUS.addListener(WeeklyReset::beforeStart);
         NeoForge.EVENT_BUS.addListener(WeeklyReset::tick);
         NeoForge.EVENT_BUS.addListener(DungeonSpawnLimits::finalizeSpawn);
@@ -131,9 +128,9 @@ public final class DungeonWorld {
         return String.format("%02d:%02d:%02d", seconds / 3600L, seconds / 60L % 60L, seconds % 60L);
     }
 
-    /** Sends a line from the mod's language file. */
+    /** Sends one of the mod's lines, see {@link Texts}. */
     public static void message(ServerPlayer p, String key, Object... args) {
-        p.sendSystemMessage(Component.translatable("dungeonworld." + key, args));
+        p.sendSystemMessage(Texts.of(key, args));
     }
 
     public static boolean dungeon(Level l) {
@@ -141,7 +138,12 @@ public final class DungeonWorld {
     }
 
     public static boolean operator(ServerPlayer p) {
-        return p.hasPermissions(2);
+        return Permissions.has(p, Permissions.BYPASS);
+    }
+
+    /** Ends the run at the player's own wish. */
+    public static void leave(ServerPlayer p) {
+        finish(p, Texts.of("run.left"), Math.min(System.currentTimeMillis(), data(p).getLong("endsAt")), Ending.LEFT);
     }
 
     /** Operators in creative or spectator mode can visit the dungeon freely, outside the expedition rules. */
@@ -151,12 +153,12 @@ public final class DungeonWorld {
 
     /** Players who are bound to adventure mode and the block protection inside the dungeon. */
     private static boolean restricted(ServerPlayer p) {
-        return PROTECT_DUNGEON.get() && !operator(p);
+        return DungeonSettings.PROTECT_DUNGEON.get() && !operator(p);
     }
 
     /** Switches to adventure mode for the run and remembers the old mode, so {@link #finish} can give it back. */
     private static void restrict(ServerPlayer p, CompoundTag d) {
-        if (!restricted(p)) {
+        if (!restricted(p) || !DungeonSettings.ADVENTURE_MODE.get()) {
             return;
         }
         GameType mode = p.gameMode.getGameModeForPlayer();
@@ -199,6 +201,10 @@ public final class DungeonWorld {
         if (d.getLong("endsAt") > 0L) {
             return;
         }
+        if (!Permissions.has(p, "enter")) {
+            message(p, "portal.no_permission");
+            return;
+        }
         long remaining = d.getLong("cooldownUntil") - now;
         if (remaining > 0L) {
             message(p, "portal.cooldown", clock((remaining + 999L) / 1000L));
@@ -230,10 +236,15 @@ public final class DungeonWorld {
         d.putBoolean("hasReturn", true);
         BlockPos arrival = Landing.place(target);
         if (arrival == null) {
+            // Someone took the platform apart. Build it again instead of locking everyone out.
+            Landing.reset(target);
+            arrival = Landing.place(target);
+        }
+        if (arrival == null) {
             message(p, "portal.no_landing");
             return;
         }
-        d.putLong("endsAt", now + RUN_SECONDS.get() * 1000L);
+        d.putLong("endsAt", now + DungeonSettings.RUN_SECONDS.get() * 1000L);
         d.putLong("resetGeneration", WeeklyReset.generation());
         if (!move(p, target, arrival.getX() + 0.5, arrival.getY(), arrival.getZ() + 0.5, 0.0f)) {
             d.remove("endsAt");
@@ -244,7 +255,8 @@ public final class DungeonWorld {
         restrict(p, d);
         ExtractionFinder.forget(p.getUUID());
         sync(p, d.getLong("endsAt"));
-        message(p, "run.started", clock(RUN_SECONDS.get()));
+        message(p, "run.started", clock(DungeonSettings.RUN_SECONDS.get()));
+        PlayerRules.run(p, DungeonSettings.ON_START.get());
     }
 
     static boolean safe(ServerLevel level, BlockPos pos) {
@@ -271,12 +283,8 @@ public final class DungeonWorld {
         return new BlockPos(origin.getX(), y, origin.getZ());
     }
 
-    public static void finish(ServerPlayer p, Component reason, long endedAt) {
-        finish(p, reason, endedAt, 100);
-    }
-
-    /** Returns the player to their portal and charges {@code cooldownPercent} of the cooldown if a run was active. */
-    public static void finish(ServerPlayer p, Component reason, long endedAt, int cooldownPercent) {
+    /** Returns the player to their portal. If a run was active, charges the cooldown and runs the commands of this {@code ending}. */
+    public static void finish(ServerPlayer p, Component reason, long endedAt, Ending ending) {
         CompoundTag d = data(p);
         boolean active = d.getLong("endsAt") > 0L;
         ServerLevel overworld = p.server.overworld();
@@ -288,7 +296,7 @@ public final class DungeonWorld {
             return;
         }
         if (active) {
-            d.putLong("cooldownUntil", endedAt + COOLDOWN_SECONDS.get() * 10L * cooldownPercent);
+            d.putLong("cooldownUntil", endedAt + DungeonSettings.COOLDOWN_SECONDS.get() * 10L * ending.cooldownPercent());
         }
         d.remove("endsAt");
         d.putLong("portalMessageAt", System.currentTimeMillis() + 3000L);
@@ -302,6 +310,9 @@ public final class DungeonWorld {
         ExtractionFinder.forget(p.getUUID());
         sync(p, 0L);
         p.sendSystemMessage(reason);
+        if (active) {
+            PlayerRules.run(p, ending.commands());
+        }
     }
 
     /** Rewrites the saved position of a player whose run ended while they were offline. {@link #tick} then finishes the run. */
@@ -327,33 +338,34 @@ public final class DungeonWorld {
         long end = d.getLong("endsAt");
         if (end > 0L) {
             if (d.getLong("resetGeneration") < WeeklyReset.generation()) {
-                finish(p, Component.translatable("dungeonworld.run.reset_offline"), Math.min(System.currentTimeMillis(), end), 0);
+                finish(p, Texts.of("run.reset_offline"), Math.min(System.currentTimeMillis(), end), Ending.DUNGEON_RESET);
                 return;
             }
             if (System.currentTimeMillis() >= end) {
-                finish(p, Component.translatable("dungeonworld.run.expired"), end);
+                finish(p, Texts.of("run.expired"), end, Ending.TIMED_OUT);
                 return;
             }
             if (!dungeon(p.level())) {
-                finish(p, Component.translatable("dungeonworld.run.left_dimension"), System.currentTimeMillis());
+                finish(p, Texts.of("run.left_dimension"), System.currentTimeMillis(), Ending.LEFT);
                 return;
             }
             restrict(p, d);
             sync(p, end);
         } else if (dungeon(p.level()) && !visiting(p)) {
-            finish(p, Component.translatable("dungeonworld.run.no_run"), System.currentTimeMillis());
+            finish(p, Texts.of("run.no_run"), System.currentTimeMillis(), Ending.LEFT);
         }
     }
 
     private static void clonePlayer(PlayerEvent.Clone event) {
         if (event.getEntity() instanceof ServerPlayer p) {
             p.getPersistentData().put(DATA, event.getOriginal().getPersistentData().getCompound(DATA).copy());
+            PlayerRules.clearKept(p);
         }
     }
 
     private static void respawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer p && data(p).getLong("endsAt") > 0L) {
-            finish(p, Component.translatable("dungeonworld.run.respawned"), Math.min(System.currentTimeMillis(), data(p).getLong("endsAt")));
+            finish(p, Texts.of("run.respawned"), Math.min(System.currentTimeMillis(), data(p).getLong("endsAt")), Ending.DIED);
         }
     }
 
@@ -372,14 +384,15 @@ public final class DungeonWorld {
     }
 
     private static void breakBlock(BlockEvent.BreakEvent event) {
-        if (event.getPlayer() instanceof ServerPlayer p && dungeon(p.level()) && restricted(p)) {
+        if (event.getPlayer() instanceof ServerPlayer p && dungeon(p.level()) && restricted(p)
+            && (!DungeonRules.breakable(p.level(), event.getState().getBlock()) || Landing.isCenter(p.serverLevel(), event.getPos()))) {
             event.setCanceled(true);
         }
     }
 
     private static void placeBlock(BlockEvent.EntityPlaceEvent event) {
         if (event.getEntity() instanceof ServerPlayer p && dungeon(p.level()) && restricted(p)
-            && !event.getPlacedBlock().is(Blocks.LADDER) && !event.getPlacedBlock().is(Blocks.SCAFFOLDING)) {
+            && !DungeonRules.placeable(p.level(), event.getPlacedBlock().getBlock())) {
             event.setCanceled(true);
         }
     }
@@ -389,13 +402,13 @@ public final class DungeonWorld {
         if (dungeon(event.getLevel()) && event.getLevel().getBlockState(event.getPos()).getBlock() instanceof BedBlock) {
             event.setUseBlock(TriState.FALSE);
             if (event.getHand() == InteractionHand.MAIN_HAND) {
-                event.getEntity().displayClientMessage(Component.translatable("dungeonworld.no_sleep"), true);
+                event.getEntity().displayClientMessage(Texts.of("no_sleep"), true);
             }
         }
     }
 
     private static void explosion(ExplosionEvent.Detonate event) {
-        if (PROTECT_DUNGEON.get() && dungeon(event.getLevel())) {
+        if (DungeonSettings.PROTECT_DUNGEON.get() && !DungeonSettings.EXPLOSIONS_BREAK_BLOCKS.get() && dungeon(event.getLevel())) {
             event.getAffectedBlocks().clear();
         }
     }
@@ -439,6 +452,8 @@ public final class DungeonWorld {
 
     private static void network(RegisterPayloadHandlersEvent event) {
         event.registrar("2").playToClient(Timer.TYPE, Timer.CODEC, (packet, context) -> DungeonHudState.update(packet.seconds(), packet.zone()));
+        // Optional, so players with 1.3.x can still join.
+        event.registrar("1").optional().playToClient(DungeonRules.TYPE, DungeonRules.CODEC, (packet, context) -> DungeonRules.receive(packet));
     }
 
     public static void sync(ServerPlayer p, long end) {
@@ -446,7 +461,7 @@ public final class DungeonWorld {
             PacketDistributor.sendToPlayer(p, new Timer(0L, Optional.empty()));
             return;
         }
-        BlockPos zone = EXTRACTION_HINT.get() && dungeon(p.level()) ? ExtractionFinder.hint(p) : null;
+        BlockPos zone = DungeonSettings.EXTRACTION_HINT.get() && dungeon(p.level()) ? ExtractionFinder.hint(p) : null;
         PacketDistributor.sendToPlayer(p, new Timer(Math.max(1L, (end - System.currentTimeMillis() + 999L) / 1000L), Optional.ofNullable(zone)));
     }
 
@@ -460,27 +475,6 @@ public final class DungeonWorld {
         PORTAL_FRAME = BLOCKS.register("portal_frame", () -> new PortalFrameBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(10.0f, 3600000.0f).lightLevel(state -> 10).pushReaction(PushReaction.BLOCK).noLootTable()));
         PORTAL_KIT = ITEMS.register("portal_kit", () -> new PortalKitItem(new Item.Properties().stacksTo(16)));
         TRANSFERRING = new HashSet<>();
-        ModConfigSpec.Builder b = new ModConfigSpec.Builder();
-        RUN_SECONDS = b.comment("Real seconds per expedition; continues while offline.").defineInRange("runSeconds", 3600, 10, 86400);
-        COOLDOWN_SECONDS = b.comment("Real seconds after an expedition ends before re-entry.").defineInRange("cooldownSeconds", 14400, 0, 604800);
-        EXTRACTION_SECONDS = b.comment("Seconds a player has to stand on an extraction pad.").defineInRange("extractionSeconds", 60, 1, 600);
-        EXTRACTION_COOLDOWN_PERCENT = b.comment("Percent of the cooldown charged after leaving through an extraction zone.",
-                "This is the reward for extracting: 50 halves the wait, 0 removes it, 100 makes it the same as any other way out.").defineInRange("extractionCooldownPercent", 50, 0, 100);
-        EXTRACTION_HINT = b.comment("Show players on an expedition the distance and direction to the nearest extraction zone.").define("showExtractionHint", true);
-        PORTAL_KITS = b.comment("Let players build dungeon portals with the craftable portal kit.",
-                "Turn this off if only operators should place portals (/dungeonworld portal). To change the price, override the recipe dungeonworld:portal_kit.").define("portalKits", true);
-        PROTECT_DUNGEON = b.comment("Keep the dungeon intact: adventure mode for non-operators, no block breaking or placing (except ladders and scaffolding), no explosion damage to blocks.").define("protectDungeon", true);
-        b.comment("Mix biomes from other mods into the dungeon dimension.",
-                "Biomes can also be added with a datapack: add them to the biome tag dungeonworld:extra_biomes",
-                "(data/dungeonworld/tags/worldgen/biome/extra_biomes.json). Entries from both places are combined.",
-                "Changes apply to chunks generated after a restart; the weekly reset regenerates the whole dimension.").push("biomes");
-        EXTRA_BIOMES = b.comment("Biome ids (\"modid:biome\") or biome tags (\"#modid:tag\") to mix in.",
-                "Entries whose mod is not installed are skipped with a warning in the log.",
-                "Example: [\"biomesoplenty:lavender_field\", \"#c:is_jungle\"]").defineListAllowEmpty("extraBiomes", java.util.List.of(), () -> "", ExtraBiomeEntries::isString);
-        EXTRA_BIOME_CHANCE = b.comment("Percent of dungeon land regions that use one of the extra biomes instead of a built-in one.",
-                "Each region still keeps the terrain shape of the built-in biome it replaces. 0 turns extra biomes off.").defineInRange("extraBiomeChance", 35, 0, 100);
-        b.pop();
-        SPEC = b.build();
     }
 
     /** Seconds left (0 = no expedition) and the nearest extraction zone, if the server shares it. */
