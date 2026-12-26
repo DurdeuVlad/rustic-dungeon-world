@@ -124,11 +124,11 @@ public final class NaturalDungeonBiomeSource extends BiomeSource {
 
     private Extras resolveExtras() {
         Set<Holder<Biome>> found = new LinkedHashSet<>();
-        int chance = DungeonWorld.EXTRA_BIOME_CHANCE.getDefault();
+        int chance = DungeonSettings.EXTRA_BIOME_CHANCE.getDefault();
         List<?> raw = List.of();
         try {
-            raw = DungeonWorld.EXTRA_BIOMES.get();
-            chance = DungeonWorld.EXTRA_BIOME_CHANCE.get();
+            raw = DungeonSettings.EXTRA_BIOMES.get();
+            chance = DungeonSettings.EXTRA_BIOME_CHANCE.get();
         } catch (IllegalStateException notLoaded) {
             LOGGER.warn("Dungeon World: config not loaded yet, using no extra biomes from config", notLoaded);
         }

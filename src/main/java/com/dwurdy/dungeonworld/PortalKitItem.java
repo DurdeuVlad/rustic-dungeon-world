@@ -32,19 +32,19 @@ public final class PortalKitItem extends Item {
         }
         String problem = place(player, context);
         if (problem != null) {
-            player.displayClientMessage(Component.translatable("dungeonworld.portal." + problem), true);
+            player.displayClientMessage(Texts.of("portal." + problem), true);
             return InteractionResult.FAIL;
         }
         DungeonWorld.prepareLanding(player);
         level.playSound(null, context.getClickedPos(), SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.BLOCKS, 1.0f, 0.8f);
-        player.displayClientMessage(Component.translatable("dungeonworld.portal.created"), true);
+        player.displayClientMessage(Texts.of("portal.created"), true);
         context.getItemInHand().consume(1, player);
         return InteractionResult.CONSUME;
     }
 
     /** Returns the message key suffix of what went wrong, or null when the portal stands. */
     private static String place(ServerPlayer player, UseOnContext context) {
-        if (!DungeonWorld.PORTAL_KITS.get()) {
+        if (!DungeonSettings.PORTAL_KITS.get()) {
             return "kits_disabled";
         }
         if (!player.level().dimension().equals(Level.OVERWORLD)) {

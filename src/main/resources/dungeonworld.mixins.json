@@ -14,12 +14,16 @@
     "DungeonTemplateAirMixin",
     "StructureBiomeCheckMixin",
     "ComparatorUpdateMixin",
-    "LoginAfterRunMixin"
+    "LoginAfterRunMixin",
+    "DungeonBreakingMixin",
+    "KeepItemsOnDeathMixin",
+    "KeepItemsOnRespawnMixin"
   ],
   "injectors": {
     "defaultRequire": 1
   },
   "client": [
-    "DungeonSkyColorMixin"
+    "DungeonSkyColorMixin",
+    "DungeonOutlineMixin"
   ]
 }

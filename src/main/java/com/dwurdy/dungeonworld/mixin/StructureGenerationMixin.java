@@ -44,7 +44,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class StructureGenerationMixin {
     @Inject(method={"generate"}, at={@At(value="HEAD")}, cancellable=true)
     private void filterDungeonStructures(RegistryAccess registries, ChunkGenerator generator, BiomeSource biomes, RandomState random, StructureTemplateManager templates, long seed, ChunkPos chunk, int references, LevelHeightAccessor height, Predicate<Holder<Biome>> validBiome, CallbackInfoReturnable<StructureStart> cir) {
-        if (StructurePolicy.dungeonSource(biomes) && StructurePolicy.blockedStructure(registries.registryOrThrow(Registries.STRUCTURE).getKey((Structure)(Object)this))) {
+        if (StructurePolicy.dungeonSource(biomes) && StructurePolicy.blockedStructure(registries.registryOrThrow(Registries.STRUCTURE), (Structure)(Object)this)) {
             cir.setReturnValue(StructureStart.INVALID_START);
         }
     }

@@ -21,15 +21,32 @@ class WeeklyResetTest {
     @Test
     void latestAndNextSurroundNow() {
         Instant now = Instant.parse("2026-12-21T02:59:00Z"); // Monday 04:59 local, one minute early
-        assertEquals(Instant.parse("2026-12-14T03:00:00Z"), WeeklyReset.latest(now, ZONE, DayOfWeek.MONDAY, 5));
-        assertEquals(Instant.parse("2026-12-21T03:00:00Z"), WeeklyReset.next(now, ZONE, DayOfWeek.MONDAY, 5));
+        assertEquals(Instant.parse("2026-12-14T03:00:00Z"), WeeklyReset.latest(now, ZONE, DayOfWeek.MONDAY, 5, 7));
+        assertEquals(Instant.parse("2026-12-21T03:00:00Z"), WeeklyReset.next(now, ZONE, DayOfWeek.MONDAY, 5, 7));
     }
 
     @Test
     void scheduleKeepsLocalHourAcrossDaylightSaving() {
         Instant now = Instant.parse("2026-10-20T12:00:00Z");
-        assertEquals(Instant.parse("2026-10-19T02:00:00Z"), WeeklyReset.latest(now, ZONE, DayOfWeek.MONDAY, 5));
-        assertEquals(Instant.parse("2026-10-26T03:00:00Z"), WeeklyReset.next(now, ZONE, DayOfWeek.MONDAY, 5));
+        assertEquals(Instant.parse("2026-10-19T02:00:00Z"), WeeklyReset.latest(now, ZONE, DayOfWeek.MONDAY, 5, 7));
+        assertEquals(Instant.parse("2026-10-26T03:00:00Z"), WeeklyReset.next(now, ZONE, DayOfWeek.MONDAY, 5, 7));
+    }
+
+    @Test
+    void resetsEveryFewDays() {
+        Instant monday = Instant.parse("2026-12-21T03:00:00Z");
+        Instant now = Instant.parse("2026-12-26T12:00:00Z"); // Saturday
+        assertEquals(Instant.parse("2026-12-26T03:00:00Z"), WeeklyReset.latest(now, ZONE, DayOfWeek.MONDAY, 5, 1));
+        assertEquals(Instant.parse("2026-12-27T03:00:00Z"), WeeklyReset.next(now, ZONE, DayOfWeek.MONDAY, 5, 1));
+        // Every second week is always the same weekday, and one of any two Mondays in a row.
+        Instant latest = WeeklyReset.latest(now, ZONE, DayOfWeek.MONDAY, 5, 14);
+        assertTrue(latest.equals(monday) || latest.equals(Instant.parse("2026-12-14T03:00:00Z")));
+        for (int every = 1; every <= 40; ++every) {
+            Instant next = WeeklyReset.next(now, ZONE, DayOfWeek.MONDAY, 5, every);
+            assertTrue(next.isAfter(now));
+            assertEquals(next, WeeklyReset.latest(next, ZONE, DayOfWeek.MONDAY, 5, every));
+            assertEquals(WeeklyReset.latest(now, ZONE, DayOfWeek.MONDAY, 5, every), WeeklyReset.latest(next.minusSeconds(1), ZONE, DayOfWeek.MONDAY, 5, every));
+        }
     }
 
     @Test
