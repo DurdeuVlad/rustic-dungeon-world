@@ -83,6 +83,10 @@ How it behaves:
 
 `.github/workflows/compat.yml` boots real servers with 11 combinations of mods and generates part of the dungeon on each.
 
+## Credits
+
+**DomnInjiner** was the first developer of Dungeon World and built the foundation of the mod, before Dwurdy took over development.
+
 ## License
 
 [MIT](LICENSE). This repository contains the mod only; the Rustic Craft modpack and server config are not included.
