@@ -83,9 +83,9 @@ public final class DungeonWorld {
         ITEMS.register(bus);
         BIOME_SOURCES.register(bus);
         DENSITIES.register(bus);
-        container.registerConfig(ModConfig.Type.COMMON, DungeonSettings.SPEC);
-        container.registerConfig(ModConfig.Type.COMMON, WeeklyReset.SPEC, "dungeonworld-reset.toml");
-        container.registerConfig(ModConfig.Type.COMMON, Texts.SPEC, "dungeonworld-messages.toml");
+        ConfigFile.register(container, ModConfig.Type.COMMON, DungeonSettings.SPEC, "dungeonworld-common.toml");
+        ConfigFile.register(container, ModConfig.Type.COMMON, WeeklyReset.SPEC, "dungeonworld-reset.toml");
+        ConfigFile.register(container, ModConfig.Type.COMMON, Texts.SPEC, "dungeonworld-messages.toml");
         MinecraftForge.EVENT_BUS.addListener(Permissions::register);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, Permissions::login);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, Permissions::respawn);

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.1+mc1.20.1 - 2026-12-26
+
+### Fixed
+- **Modpacks that ship their own settings in `defaultconfigs`:** on a busy computer the first start could put some of those settings back to their defaults. This happened in 4 of 300 starts with every processor core busy.
+- **Changing `config/dungeonworld-client.toml` while you play:** the file is now read the same careful way as the server's files, so saving it in an editor can no longer reset your colors and your timer position.
+
 ## 1.4.0+mc1.20.1 - 2026-12-26
 
 Make the dungeon your own: 35 new settings, every one of them also a command, and nothing plays differently until you change it. Players with 1.3.1 can still join a 1.4.0 server and the other way round. Only breaking the blocks you allow and the sky colors need 1.4.0 on both sides.

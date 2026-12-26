@@ -2,6 +2,7 @@ package com.dwurdy.dungeonworld;
 
 import com.electronwill.nightconfig.core.CommentedConfig;
 import com.electronwill.nightconfig.core.Config;
+import com.electronwill.nightconfig.core.UnmodifiableConfig;
 import com.electronwill.nightconfig.core.file.CommentedFileConfig;
 import com.electronwill.nightconfig.core.file.FileNotFoundAction;
 import com.electronwill.nightconfig.core.file.FileWatcher;
@@ -17,16 +18,19 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.config.ConfigFileTypeHandler;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.config.ModConfigEvent;
+import net.minecraftforge.fml.loading.FMLConfig;
+import net.minecraftforge.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 
 /**
- * Changes and rereads one of the server's settings files while the server runs, in place of Forge 1.20.1's own watcher.
- * That one misses edits, and on a busy server it can read a half written file, take it for a broken one and put
- * every setting back to its default. Here a change by command appears in one step, and edits by hand are looked
- * for once a second on the server thread.
+ * Completes, changes and rereads one of the mod's settings files, in place of Forge 1.20.1.
+ * Forge's own watcher misses edits, and on a busy computer it can read a half written file, take it for a broken one
+ * and put every setting back to its default. Here a file is complete before Forge first reads it, a change appears in
+ * one step, and edits by hand are looked for once a second on the game's own thread.
  */
 final class ConfigFile {
     private static final Logger LOG = LogUtils.getLogger();
@@ -34,27 +38,68 @@ final class ConfigFile {
 
     private final ForgeConfigSpec spec;
     private final CommentedFileConfig file;
-    private boolean watched;
+    private final ModConfig.Type type;
+    /** 0 before the first check, so that an edit made while the game was starting is found too. */
     private long seen;
     private long pending;
 
-    private ConfigFile(ForgeConfigSpec spec, CommentedFileConfig file) {
+    private ConfigFile(ForgeConfigSpec spec, CommentedFileConfig file, ModConfig.Type type) {
         this.spec = spec;
         this.file = file;
+        this.type = type;
     }
 
-    /** The client's own file stays with Forge. */
+    static void register(ModLoadingContext container, ModConfig.Type type, ForgeConfigSpec spec, String name) {
+        try {
+            complete(spec, FMLPaths.CONFIGDIR.get().resolve(name), FMLPaths.GAMEDIR.get().resolve(FMLConfig.defaultConfigPath()).resolve(name));
+        } catch (IOException | RuntimeException e) {
+            LOG.warn("Dungeon World: can't prepare {}, Forge will load it as it is: {}", name, e.getMessage());
+        }
+        container.registerConfig(type, spec, name);
+    }
+
+    /**
+     * Adds what an older file lacks. Forge would do that in many small steps while its watcher may already be reading
+     * the file. A missing file starts as a copy of the modpack's default, as it does in Forge.
+     */
+    static void complete(ForgeConfigSpec spec, Path target, Path packDefault) throws IOException {
+        Path source = Files.exists(target) ? target : packDefault;
+        if (!Files.exists(source)) {
+            return;
+        }
+        CommentedConfig settings = TomlFormat.instance().createParser().parse(source, FileNotFoundAction.THROW_ERROR);
+        boolean correct = spec.isCorrect(settings);
+        if (!correct) {
+            spec.correct(settings);
+        }
+        if (!correct || source != target) {
+            Files.createDirectories(target.getParent());
+            replace(target, settings);
+        }
+    }
+
     static void loaded(ModConfigEvent.Loading event) {
         ModConfig config = event.getConfig();
-        if (config.getType() == ModConfig.Type.COMMON && config.getSpec() instanceof ForgeConfigSpec spec && config.getConfigData() instanceof CommentedFileConfig file) {
-            LOADED.put(spec, new ConfigFile(spec, file));
+        if (config.getSpec() instanceof ForgeConfigSpec spec && config.getConfigData() instanceof CommentedFileConfig file) {
+            LOADED.put(spec, new ConfigFile(spec, file, config.getType()));
+            try {
+                // Replaces what Forge does when this file changes.
+                FileWatcher.defaultInstance().setWatch(file.getNioPath(), () -> { });
+            } catch (IOException e) {
+                LOG.warn("Dungeon World: can't take over {} from Forge", file.getNioPath(), e);
+            }
         }
     }
 
     static void tick(TickEvent.ServerTickEvent event) {
         if (event.phase == TickEvent.Phase.END && event.getServer().getTickCount() % 20 == 0) {
-            LOADED.values().forEach(ConfigFile::check);
+            check(ModConfig.Type.COMMON);
         }
+    }
+
+    /** Call this once a second on the thread that uses the files of this type. */
+    static void check(ModConfig.Type type) {
+        LOADED.values().stream().filter(loaded -> loaded.type == type).forEach(ConfigFile::check);
     }
 
     static <T> void set(ForgeConfigSpec spec, ForgeConfigSpec.ConfigValue<T> setting, T value) {
@@ -62,7 +107,6 @@ final class ConfigFile {
     }
 
     private <T> void set(ForgeConfigSpec.ConfigValue<T> setting, T value) {
-        takeOver();
         if (time() != seen) {
             // An edit by hand from this very second would be lost otherwise.
             reload();
@@ -77,39 +121,28 @@ final class ConfigFile {
     }
 
     private void write() {
-        Path target = file.getNioPath();
-        Path next = target.resolveSibling(target.getFileName() + ".new");
         try {
-            Files.writeString(next, TomlFormat.instance().createWriter().writeToString(file));
-            Files.move(next, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            replace(file.getNioPath(), file);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
         seen = pending = time();
     }
 
+    /** In one step, so that nobody ever reads half a file. */
+    private static void replace(Path target, UnmodifiableConfig settings) throws IOException {
+        Path next = target.resolveSibling(target.getFileName() + ".new");
+        Files.writeString(next, TomlFormat.instance().createWriter().writeToString(settings));
+        Files.move(next, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+    }
+
     private void check() {
-        takeOver();
         long time = time();
         // Unchanged for a second: whoever wrote it is done.
         if (time != seen && time == pending) {
             reload();
         }
         pending = time;
-    }
-
-    private void takeOver() {
-        if (watched) {
-            return;
-        }
-        watched = true;
-        seen = pending = time();
-        try {
-            // Replaces what Forge does when this file changes.
-            FileWatcher.defaultInstance().setWatch(file.getNioPath(), () -> { });
-        } catch (IOException e) {
-            LOG.warn("Dungeon World: can't take over {} from Forge", file.getNioPath(), e);
-        }
     }
 
     /** When the file was last written; 0 while there is none. */
