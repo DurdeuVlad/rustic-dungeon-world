@@ -1,17 +1,11 @@
-/*
- * Decompiled with CFR 0.152.
- * 
- * Could not load the following classes:
- *  net.minecraft.resources.ResourceLocation
- *  net.minecraft.world.level.biome.BiomeSource
- */
 package com.dwurdy.dungeonworld;
 
-import com.dwurdy.dungeonworld.NaturalDungeonBiomeSource;
-import java.util.Set;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.BiomeSource;
 
+/** Keeps the structures and features listed in the config out of the dungeon. */
 public final class StructurePolicy {
     private StructurePolicy() {
     }
@@ -20,12 +14,16 @@ public final class StructurePolicy {
         return source instanceof NaturalDungeonBiomeSource || !source.possibleBiomes().isEmpty() && source.possibleBiomes().stream().allMatch(b -> b.unwrapKey().map(k -> k.location().getNamespace().equals("dungeonworld")).orElse(false));
     }
 
-    public static boolean blockedStructure(ResourceLocation id) {
-        return id != null && (id.getNamespace().equals("minecraft") || id.getNamespace().equals("horror_element_mod"));
+    public static <T> boolean blockedStructure(Registry<T> registry, T structure) {
+        return blocked(DungeonSettings.NO_STRUCTURES.get(), registry, structure);
     }
 
-    public static boolean blockedFeature(ResourceLocation id) {
-        return id != null && (id.getNamespace().equals("horror_element_mod") || id.getNamespace().equals("minecraft") && Set.of("desert_well", "fossil_upper", "fossil_lower").contains(id.getPath()));
+    public static <T> boolean blockedFeature(Registry<T> registry, T feature) {
+        return blocked(DungeonSettings.NO_FEATURES.get(), registry, feature);
+    }
+
+    private static <T> boolean blocked(IdList list, Registry<T> registry, T value) {
+        ResourceLocation id = registry.getKey(value);
+        return id != null && list.matches(id, tag -> registry.wrapAsHolder(value).is(TagKey.create(registry.key(), tag)));
     }
 }
-

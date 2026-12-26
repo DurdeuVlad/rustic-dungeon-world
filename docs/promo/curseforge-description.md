@@ -34,16 +34,35 @@ Most structure mods scatter dungeons across the overworld, where they get looted
 
 - **Protected world:** non-operators play in adventure mode inside the dimension, and blocks and explosions can't scar it. Ladders and scaffolding can still be placed for climbing.
 - **Spawn caps:** mobs from the dimension's spawn rules are capped at 120 in total and 40 near any player. Optional In Control rules can drive spawning on the surface.
-- **Tunable:** run length, cooldown, extraction time and reward, the pointer, portal kits, dungeon protection, biomes and the reset schedule are all config values. The portal recipe is a normal recipe you can override.
+- **Tunable:** 50 settings, in files and as commands, see below. The portal recipe is a normal recipe you can override.
 - **Your biomes, if you like:** mix biomes from Terralith, Oh The Biomes We've Gone or any other mod into the dungeon, by config or biome tag.
 - **Tested beside other mods:** every change boots real servers with 11 mod combinations, from the oldest supported versions to the newest.
 - **Gentle on the server:** the arrival area generates in the background, and `/dungeonworld nearest` finds extraction zones without the freeze that vanilla `/locate` causes.
+
+## Make it your own, without code
+
+Every server setting is a line in `config/dungeonworld-common.toml` and a command: `/dungeonworld config` lists them all, explains each one and changes it while the server runs. The defaults play like the dungeon described above.
+
+| | |
+|---|---|
+| **Blocks** | Which blocks players can place and break, adventure mode, explosions |
+| **Risk** | Wait after extracting, dying, leaving and running out of time, each on its own; keep inventory; PvP |
+| **Rewards** | Commands the server runs at the start and for each way an expedition ends: money, experience, crates, announcements |
+| **Fair play** | Block commands such as `/home` and `/tpa` in the dungeon |
+| **Monsters** | Health, damage, burning in daylight, limits |
+| **World** | Leave out dungeons you don't want, add biomes, length of day and night, sky colors, relic chances |
+| **Reset** | Every day, every week or every N days, with your own warning times |
+| **Texts** | Reword every message in `config/dungeonworld-messages.toml`, with colors |
+| **Permissions** | Nodes for LuckPerms and similar mods |
+
+**Modpack makers:** put these files in your pack's `config` folder with just the lines you change. Updates never touch a setting you left alone. The [README](https://github.com/DurdeuVlad/rustic-dungeon-world#settings) lists every key.
 
 | Command | Who | What it does |
 | --- | --- | --- |
 | `/dungeonworld` | anyone | Your status: time left, time until your next run, or ready |
 | `/dungeonworld leave` | anyone | End your expedition early and return to your portal |
 | `/dungeonworld portal` | op 2 | Build a portal for free, 4 blocks north of you |
+| `/dungeonworld config` | op 2 | Show and change every setting |
 | `/dungeonworld list` | op 2 | Active expeditions and cooldowns |
 | `/dungeonworld end player` | op 2 | Force-end an expedition |
 | `/dungeonworld resetcooldown [player]` | op 2 | Clear a cooldown |

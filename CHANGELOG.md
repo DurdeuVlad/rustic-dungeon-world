@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.4.0 - 2026-12-26
+
+Make the dungeon your own: 35 new settings, every one of them also a command, and nothing plays differently until you change it. Players with 1.3.x can still join a 1.4.0 server and the other way round. Only breaking the blocks you allow and the sky colors need 1.4.0 on both sides.
+
+### Added
+- **`/dungeonworld config`** shows, explains and changes every server setting in the game, from the console or from a command block. Changes are saved at once.
+- **Blocks:** choose which blocks players can place and break in the dungeon (`blocks.placeableBlocks`, `blocks.breakableBlocks`), by id, tag, whole mod or all. Turn adventure mode off, or let explosions break blocks.
+- **Ends of an expedition:** a separate share of the cooldown for dying, leaving and running out of time, next to the one for extracting.
+- **Players:** keep items and experience after dying in the dungeon, turn PvP off in there, and block commands such as `/home` and `/tpa` during an expedition.
+- **Rewards without code:** commands the server runs when an expedition starts and for each way it ends, such as `give %player% minecraft:diamond 2` after extracting.
+- **Monsters:** health, damage, burning in daylight, and the limits for monsters from In Control rules.
+- **Reset:** every N days instead of every week (`everyDays`), and your own warning times (`warningMinutes`).
+- **World:** length of day and night, sky colors, chances of relics, and a list of structures that never generate. Add a dungeon to the list and another one takes its place.
+- **Texts:** reword everything the mod tells players in `config/dungeonworld-messages.toml`, with colors. Lines you leave empty stay in the language of the player.
+- **Permission nodes** for LuckPerms and similar mods, for each admin command, for entering and for bypassing the rules. Without such a mod the operator levels are as before.
+- For each player: colors of the timer, when it turns red, and a switch for the pointer (`config/dungeonworld-client.toml`).
+
+### Changed
+- Changing the reset schedule on a running server counts from that moment. Before, a new day or hour could count as a missed reset.
+- If someone takes the arrival platform apart, it is built again for the next player instead of keeping everyone out until an operator runs `/dungeonworld repair`.
+
 ## 1.3.2 - 2026-12-25
 
 One bug fix, for worlds that move from Minecraft 1.20.1 to 1.21.1. Only the server needs this update: players with 1.3.0 or 1.3.1 can still join.

@@ -18,10 +18,13 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Properties;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -35,7 +38,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 
 /**
- * Weekly reset of the dungeon dimension. The world files can only be swapped while no level is
+ * Scheduled reset of the dungeon dimension, by default every week. The world files can only be swapped while no level is
  * loaded, so the reset itself always happens in {@link #beforeStart}. When it falls due on a running
  * server, the {@code whenDue} setting decides between waiting for the next restart and stopping the
  * server right away (for hosts that start it again by themselves).
@@ -60,13 +63,17 @@ public final class WeeklyReset {
     static final ModConfigSpec.ConfigValue<String> ZONE;
     static final ModConfigSpec.EnumValue<DayOfWeek> DAY;
     static final ModConfigSpec.IntValue HOUR;
+    static final ModConfigSpec.IntValue EVERY_DAYS;
+    static final ModConfigSpec.ConfigValue<List<? extends Integer>> WARNING_MINUTES;
     static final ModConfigSpec.IntValue KEEP_BACKUPS;
     private static long completedAt;
     private static long generation;
     private static boolean stopping;
     private static boolean announcedDue;
-    private static boolean warnedFive;
-    private static boolean warnedOne;
+    /** Warnings already given for the next reset, in minutes. */
+    private static final Set<Integer> WARNED = new HashSet<>();
+    /** The settings the schedule was last read with. */
+    private static List<Object> schedule;
 
     private WeeklyReset() {
     }
@@ -82,16 +89,17 @@ public final class WeeklyReset {
 
     /** One line on the schedule for {@code /dungeonworld reset}. */
     public static Component describe(MinecraftServer server) {
+        followSchedule(server);
         ZoneId zone = zone();
         Instant now = Instant.now();
         if (completedAt == 0L && Files.exists(stateFile(server)) || scheduled(server) && due(now, zone) > completedAt) {
-            return Component.translatable("dungeonworld.reset.waiting");
+            return Texts.of("reset.waiting");
         }
         if (!scheduled(server)) {
-            return Component.translatable("dungeonworld.reset.off");
+            return Texts.of("reset.off");
         }
-        String next = next(now, zone, DAY.get(), HOUR.get()).atZone(zone).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")) + " " + zone.getId();
-        return Component.translatable("dungeonworld.reset.next", next, generation);
+        String next = next(now, zone).atZone(zone).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")) + " " + zone.getId();
+        return Texts.of("reset.next", next, generation);
     }
 
     /** Operator-triggered reset. Works with the weekly schedule turned off, and in single player. */
@@ -117,22 +125,55 @@ public final class WeeklyReset {
         return stop ? Request.STOPPING : Request.NEXT_START;
     }
 
-    static Instant latest(Instant now, ZoneId zone, DayOfWeek day, int hour) {
-        ZonedDateTime local = now.atZone(zone);
-        LocalDate date = local.toLocalDate().with(TemporalAdjusters.previousOrSame(day));
-        ZonedDateTime candidate = date.atTime(hour, 0).atZone(zone);
-        if (candidate.toInstant().isAfter(now)) {
-            candidate = date.minusWeeks(1L).atTime(hour, 0).atZone(zone);
-        }
-        return candidate.toInstant();
+    /**
+     * The last reset time that is not after {@code now}. Resets fall on every {@code everyDays}-th day,
+     * counted from one fixed {@code day} long ago, so 7 is that day every week and 14 every second one.
+     */
+    static Instant latest(Instant now, ZoneId zone, DayOfWeek day, int hour, int everyDays) {
+        LocalDate first = LocalDate.EPOCH.with(TemporalAdjusters.nextOrSame(day));
+        LocalDate today = now.atZone(zone).toLocalDate();
+        LocalDate date = today.minusDays(Math.floorMod(ChronoUnit.DAYS.between(first, today), (long) everyDays));
+        Instant candidate = date.atTime(hour, 0).atZone(zone).toInstant();
+        return candidate.isAfter(now) ? date.minusDays(everyDays).atTime(hour, 0).atZone(zone).toInstant() : candidate;
     }
 
-    static Instant next(Instant now, ZoneId zone, DayOfWeek day, int hour) {
-        return latest(now, zone, day, hour).atZone(zone).plusWeeks(1L).toInstant();
+    static Instant next(Instant now, ZoneId zone, DayOfWeek day, int hour, int everyDays) {
+        return latest(now, zone, day, hour, everyDays).atZone(zone).toLocalDate().plusDays(everyDays).atTime(hour, 0).atZone(zone).toInstant();
+    }
+
+    private static Instant next(Instant now, ZoneId zone) {
+        return next(now, zone, DAY.get(), HOUR.get(), EVERY_DAYS.get());
     }
 
     private static long due(Instant now, ZoneId zone) {
-        return latest(now, zone, DAY.get(), HOUR.get()).toEpochMilli();
+        return latest(now, zone, DAY.get(), HOUR.get(), EVERY_DAYS.get()).toEpochMilli();
+    }
+
+    private static List<Object> schedule() {
+        return List.of(ENABLED.get(), ZONE.get(), DAY.get(), HOUR.get(), EVERY_DAYS.get());
+    }
+
+    /**
+     * A new schedule on a running server counts from now on. Otherwise its last reset time, which nobody
+     * knew about, would count as missed and could stop the server on the spot.
+     */
+    private static void followSchedule(MinecraftServer server) {
+        List<Object> now = schedule();
+        if (now.equals(schedule) || !server.isDedicatedServer()) {
+            return;
+        }
+        schedule = now;
+        WARNED.clear();
+        long due = due(Instant.now(), zone());
+        if (completedAt == 0L || announcedDue || completedAt >= due) {
+            return;
+        }
+        completedAt = due;
+        try {
+            save(stateFile(server), completedAt, generation);
+        } catch (IOException e) {
+            LOG.error("Could not save the new dungeon reset schedule", e);
+        }
     }
 
     static ZoneId zone() {
@@ -156,8 +197,8 @@ public final class WeeklyReset {
         MinecraftServer server = event.getServer();
         stopping = false;
         announcedDue = false;
-        warnedFive = false;
-        warnedOne = false;
+        WARNED.clear();
+        schedule = schedule();
         generation = 0L;
         long due = due(Instant.now(), zone());
         completedAt = due;
@@ -285,7 +326,11 @@ public final class WeeklyReset {
 
     static void tick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
-        if (stopping || server.getTickCount() % 20 != 0 || !scheduled(server)) {
+        if (stopping || server.getTickCount() % 20 != 0) {
+            return;
+        }
+        followSchedule(server);
+        if (!scheduled(server)) {
             return;
         }
         Instant now = Instant.now();
@@ -312,18 +357,20 @@ public final class WeeklyReset {
         if (!stop) {
             return;
         }
-        long seconds = Duration.between(now, next(now, zone, DAY.get(), HOUR.get())).getSeconds();
-        if (seconds > 300L) {
-            warnedOne = false;
-            warnedFive = false;
+        long seconds = Duration.between(now, next(now, zone)).getSeconds();
+        WARNED.removeIf(minutes -> seconds > minutes * 60L);
+        boolean warn = false;
+        for (Integer minutes : WARNING_MINUTES.get()) {
+            warn |= seconds <= minutes * 60L && WARNED.add(minutes);
         }
-        if (seconds <= 300L && !warnedFive) {
-            warnedFive = true;
-            broadcast(server, "warn5");
-        }
-        if (seconds <= 60L && !warnedOne) {
-            warnedOne = true;
-            broadcast(server, "warn1");
+        if (warn) {
+            // The time that is really left: a server that starts shortly before the reset is late for the first warnings.
+            long left = Math.max(1L, (seconds + 59L) / 60L);
+            if (left == 1L) {
+                broadcast(server, "warn1");
+            } else {
+                broadcast(server, "warning", left);
+            }
         }
     }
 
@@ -333,7 +380,7 @@ public final class WeeklyReset {
         for (ServerPlayer p : List.copyOf(server.getPlayerList().getPlayers())) {
             long endsAt = DungeonWorld.data(p).getLong("endsAt");
             if (endsAt > 0L || DungeonWorld.dungeon(p.level())) {
-                DungeonWorld.finish(p, Component.translatable("dungeonworld.run.reset"), endsAt > 0L ? Math.min(now, endsAt) : now, 0);
+                DungeonWorld.finish(p, Texts.of("run.reset"), endsAt > 0L ? Math.min(now, endsAt) : now, Ending.DUNGEON_RESET);
             }
             if (DungeonWorld.dungeon(p.level())) {
                 LOG.error("Dungeon reset delayed: failed to return player {}", p.getGameProfile().getName());
@@ -350,8 +397,8 @@ public final class WeeklyReset {
         server.halt(false);
     }
 
-    private static void broadcast(MinecraftServer server, String key) {
-        server.getPlayerList().broadcastSystemMessage(Component.translatable("dungeonworld.reset." + key), false);
+    private static void broadcast(MinecraftServer server, String key, Object... args) {
+        server.getPlayerList().broadcastSystemMessage(Texts.of("reset." + key, args), false);
     }
 
     private static boolean validZone(Object value) {
@@ -367,13 +414,17 @@ public final class WeeklyReset {
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
-        ENABLED = b.comment("Reset the dungeon dimension every week. Dedicated servers only; in single player use /dungeonworld reset now.").define("enabled", true);
+        ENABLED = b.comment("Reset the dungeon dimension on a schedule. Dedicated servers only; in single player use /dungeonworld reset now.").define("enabled", true);
         WHEN_DUE = b.comment("What happens when the reset time passes while the server is running.",
                 "NEXT_RESTART: the dungeon resets the next time the server starts. Nothing is stopped.",
                 "STOP_SERVER: warn players, return them and stop the server right away. Only use this if your host or a script starts the server again by itself.").defineEnum("whenDue", WhenDue.NEXT_RESTART);
         ZONE = b.comment("Time zone of the schedule: \"system\" for the time zone of the server, or a name such as \"Europe/Bucharest\".").define("timezone", SYSTEM_ZONE, WeeklyReset::validZone);
-        DAY = b.defineEnum("day", DayOfWeek.MONDAY);
-        HOUR = b.defineInRange("hour", 5, 0, 23);
+        EVERY_DAYS = b.comment("Days from one reset to the next: 7 is every week, 14 every second week, 1 every day.",
+                "With 7, 14, 21 and so on every reset falls on \"day\". With other numbers the days are counted from a fixed \"day\" in the past; /dungeonworld reset shows the next one.").defineInRange("everyDays", 7, 1, 365);
+        WARNING_MINUTES = b.comment("Minutes before the reset at which players are warned. Only with STOP_SERVER. Empty means no warning.")
+            .defineListAllowEmpty("warningMinutes", List.of(5, 1), () -> 5, value -> value instanceof Integer minutes && minutes >= 1 && minutes <= 1440);
+        DAY = b.comment("Day of the week the resets are counted from.").defineEnum("day", DayOfWeek.MONDAY);
+        HOUR = b.comment("Hour of the day, 0 to 23.").defineInRange("hour", 5, 0, 23);
         KEEP_BACKUPS = b.comment("Old dungeon dimensions kept in <world>/dungeon-world-backups after a reset. Older ones are deleted. -1 keeps all of them.").defineInRange("keepBackups", 2, -1, 1000);
         SPEC = b.build();
     }

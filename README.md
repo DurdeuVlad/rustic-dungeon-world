@@ -13,6 +13,8 @@ Formerly "Rustic Dungeon World" (renamed in 1.1.0). This repository was rebuilt 
 4. Leaving with `/dungeonworld leave`, dying or running out of time ends the expedition too, with the full four hour cooldown.
 5. Every week the whole dimension is regenerated.
 
+All of this can be changed, see [Settings](#settings).
+
 ## Commands
 | Command | Who | What |
 |---|---|---|
@@ -23,32 +25,112 @@ Formerly "Rustic Dungeon World" (renamed in 1.1.0). This repository was rebuilt 
 | `/dungeonworld end <player>` | op 2 | force-end a running expedition |
 | `/dungeonworld list` | op 2 | active expeditions and cooldowns |
 | `/dungeonworld repair` | op 2 | rebuild the arrival platform |
+| `/dungeonworld config ...` | op 2 | show and change every setting, see below |
 | `/dungeonworld reset [now]` | op 2 | show the reset schedule, or reset at the next start |
 | `/dungeonworld nearest [radius]` | op 2 | nearest extraction zone (default 160, max 512 chunks) |
 
 Use `nearest` instead of vanilla `/locate`: it searches a little per tick, while `/locate` can stall a fresh dimension for minutes.
 
 ## Settings
-`config/dungeonworld-common.toml` (server):
+Nearly everything can be changed without touching code, in the file or in the game:
+
+```
+/dungeonworld config                                    every setting, the changed ones in yellow
+/dungeonworld config list players                       one group
+/dungeonworld config get deathCooldownPercent           what it does, its default and when a change applies
+/dungeonworld config set players.keepInventoryOnDeath true
+/dungeonworld config add blocks.breakableBlocks #c:ores
+/dungeonworld config remove blocks.placeableBlocks minecraft:scaffolding
+/dungeonworld config reset sky.dayColor                 back to the default
+```
+
+Changes are saved to the file at once and the answer says when they apply. It works from the console and command blocks too. Edits of the files are picked up while the server runs.
+
+**Modpack makers:** ship the files below in your pack's `config` folder. They only need the lines you change; the game fills in the rest. An update never changes a setting you left alone.
+
+### `config/dungeonworld-common.toml` (server)
 
 | Setting | Default | What |
 |---|---|---|
 | `runSeconds` | 3600 | length of an expedition |
 | `cooldownSeconds` | 14400 | wait before the next one |
 | `extractionSeconds` | 60 | time to stand on an extraction pad |
+| `extractionRadiusBlocks` | 3 | how far from the middle of the pad counts |
 | `extractionCooldownPercent` | 50 | share of the cooldown charged after extracting |
+| `deathCooldownPercent` | 100 | the same after dying |
+| `leaveCooldownPercent` | 100 | the same after leaving early |
+| `timeoutCooldownPercent` | 100 | the same when the time runs out |
 | `showExtractionHint` | true | pointer to the nearest extraction zone |
 | `portalKits` | true | players may use portal kits |
-| `protectDungeon` | true | adventure mode for non-operators, no block or explosion damage |
-| `biomes.extraBiomes`, `biomes.extraBiomeChance` | none, 35 | see "Mixing in biomes" below |
+| `protectDungeon` | true | the dungeon can't be changed, except for what `[blocks]` allows |
+| `blocks.adventureMode` | true | adventure mode during the expedition |
+| `blocks.placeableBlocks` | ladder, scaffolding | blocks players can place |
+| `blocks.breakableBlocks` | none | blocks players can break |
+| `blocks.explosionsBreakBlocks` | false | explosions destroy blocks |
+| `players.pvp` | true | players can hurt each other, if the server allows it |
+| `players.keepInventoryOnDeath` | false | keep items and experience after dying in the dungeon |
+| `players.blockedCommands` | none | commands players can't use in the dungeon, such as `home` or `tpa` |
+| `mobs.healthPercent` | 100 | health of monsters |
+| `mobs.damagePercent` | 100 | damage monsters deal to players |
+| `mobs.burnInDaylight` | false | undead burn by day |
+| `mobs.taggedMobLimit` | 120 | most monsters with the tag `rustic_dungeon_free_spawn` (for In Control rules), -1 for no limit |
+| `mobs.nearbyTaggedMobLimit` | 40 | the same near one spot |
+| `mobs.nearbyBlocks` | 96 | how far "near" reaches |
+| `relics.enabled` | true | relics of RPG Series mods in dungeon chests |
+| `relics.tier1Percent` | 25 | chance per chest |
+| `relics.tier2Percent` | 12 | chance per chest |
+| `relics.tier3Percent` | 5 | chance per chest |
+| `relics.tier4Percent` | 1 | chance per chest |
+| `sky.daySeconds` | 300 | length of the day |
+| `sky.nightSeconds` | 1800 | length of the night |
+| `sky.dayColor` | `#FF8C24` | sky by day |
+| `sky.nightColor` | `#38060C` | sky at night |
+| `structures.blockedStructures` | vanilla | structures that never generate; add a dungeon to leave it out |
+| `structures.blockedFeatures` | wells, fossils | smaller things that never generate |
+| `commands.onStart` | none | commands the server runs when an expedition starts |
+| `commands.onExtract` | none | after extracting, for example `give %player% minecraft:diamond 2` |
+| `commands.onDeath` | none | after dying |
+| `commands.onTimeout` | none | when the time ran out |
+| `commands.onLeave` | none | after leaving early |
+| `biomes.extraBiomes` | none | see "Mixing in biomes" below |
+| `biomes.extraBiomeChance` | 35 | see "Mixing in biomes" below |
 
-`config/dungeonworld-reset.toml` (server): `enabled`, `day`, `hour`, `timezone` (`"system"` or a name such as `"Europe/Bucharest"`), `keepBackups` (default 2) and `whenDue`:
-- `NEXT_RESTART` (default): the reset happens the next time the server starts after the set time.
-- `STOP_SERVER`: players are warned 5 minutes and 1 minute before, returned to their portals, and the server stops. Use it only if something starts the server again by itself.
+Lists of blocks and structures take ids (`minecraft:ladder`), tags (`#c:ores`), everything of a mod (`minecraft:*`) and everything (`*`).
 
-`config/dungeonworld-client.toml` (client): `hudAnchor` (`BOTTOM`, `TOP`, `HIDDEN`) and `hudOffset`.
+### `config/dungeonworld-reset.toml` (server)
+In the command these start with `reset.`, such as `reset.everyDays`.
 
-The recipe is `dungeonworld:portal_kit`; override it with a datapack or KubeJS to change the price.
+| Setting | Default | What |
+|---|---|---|
+| `enabled` | true | reset the dungeon on a schedule |
+| `everyDays` | 7 | days from one reset to the next |
+| `day` | MONDAY | day of the week the resets are counted from |
+| `hour` | 5 | hour of the day |
+| `timezone` | `system` | time zone of the server, or a name such as `Europe/Bucharest` |
+| `whenDue` | `NEXT_RESTART` | `NEXT_RESTART`: the reset happens the next time the server starts after the set time. `STOP_SERVER`: players are warned, returned to their portals, and the server stops. Use it only if something starts the server again by itself. |
+| `warningMinutes` | 5, 1 | when players are warned, with `STOP_SERVER` |
+| `keepBackups` | 2 | old dungeons that are kept |
+
+### `config/dungeonworld-messages.toml` (server)
+Every line the mod sends to players. Leave one empty for the normal text in the language of the player, or write your own, with colors: `respawned = "&cYou died. &7Better luck next time."`. In the command they start with `messages.`.
+
+### `config/dungeonworld-client.toml` (each player)
+`hudAnchor` (`BOTTOM`, `TOP`, `HIDDEN`), `hudOffset`, `hudPointer`, `hudTimeColor`, `hudWarningSeconds`, `hudWarningColor` and `hudPointerColor`.
+
+### With datapacks or KubeJS
+- Price of the portal kit: recipe `dungeonworld:portal_kit`.
+- How often dungeons appear: `spacing` in `data/dungeonworld/worldgen/structure_set/`.
+- Monsters: `data/dungeonworld/neoforge/biome_modifier/`.
+
+### Permissions
+With LuckPerms or a similar mod you can use these nodes. Without one, everyone has the first two and operators (level 2) have the rest.
+
+| Node | What |
+|---|---|
+| `dungeonworld.enter` | walk through a dungeon portal |
+| `dungeonworld.leave` | `/dungeonworld leave` |
+| `dungeonworld.portal`, `.resetcooldown`, `.end`, `.list`, `.repair`, `.reset`, `.nearest`, `.config` | the command of that name |
+| `dungeonworld.bypass` | not bound by the block protection and blocked commands; can visit in creative or spectator mode without an expedition |
 
 ## Dependencies
 Required: When Dungeons Arise (`dungeons_arise`) 2.1.64 or later. Optional: Bosses'Rise (`block_factorys_bosses`), Born in Chaos, In Control.

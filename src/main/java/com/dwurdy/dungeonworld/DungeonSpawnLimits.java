@@ -1,46 +1,42 @@
-/*
- * Decompiled with CFR 0.152.
- * 
- * Could not load the following classes:
- *  net.minecraft.server.level.ServerLevel
- *  net.minecraft.world.entity.Entity
- *  net.minecraft.world.entity.Mob
- *  net.minecraft.world.level.Level
- *  net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent
- */
 package com.dwurdy.dungeonworld;
 
-import com.dwurdy.dungeonworld.DungeonWorld;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 
+/** Limits for monsters that In Control rules spawn with the entity tag {@link #TAG}. */
 public final class DungeonSpawnLimits {
     public static final String TAG = "rustic_dungeon_free_spawn";
-    public static final int GLOBAL_LIMIT = 120;
-    public static final int LOCAL_LIMIT = 40;
+
+    private DungeonSpawnLimits() {
+    }
 
     static void finalizeSpawn(FinalizeSpawnEvent event) {
-        ServerLevel level;
-        Level level2;
         Mob mob = event.getEntity();
-        if (!(mob.getTags().contains(TAG) && (level2 = mob.level()) instanceof ServerLevel && (level = (ServerLevel)level2).dimension().equals(DungeonWorld.DIMENSION))) {
+        if (!mob.getTags().contains(TAG) || !(mob.level() instanceof ServerLevel level) || !DungeonWorld.dungeon(level)) {
             return;
         }
-        int global = 0;
-        int local = 0;
+        int everywhere = limit(DungeonSettings.TAGGED_MOB_LIMIT.get());
+        int nearby = limit(DungeonSettings.NEARBY_TAGGED_MOB_LIMIT.get());
+        double reach = DungeonSettings.NEARBY_BLOCKS.get();
         for (Entity existing : level.getAllEntities()) {
-            if (!existing.isAlive() || !existing.getTags().contains(TAG)) continue;
-            ++global;
-            if (existing.distanceToSqr((Entity)mob) <= 9216.0) {
-                ++local;
+            if (everywhere <= 0 || nearby <= 0) {
+                break;
             }
-            if (global < 120 && local < 40) continue;
+            if (existing.isAlive() && existing.getTags().contains(TAG)) {
+                --everywhere;
+                if (existing.distanceToSqr(mob) <= reach * reach) {
+                    --nearby;
+                }
+            }
+        }
+        if (everywhere <= 0 || nearby <= 0) {
             event.setSpawnCancelled(true);
-            return;
         }
     }
-}
 
+    private static int limit(int setting) {
+        return setting < 0 ? Integer.MAX_VALUE : setting;
+    }
+}

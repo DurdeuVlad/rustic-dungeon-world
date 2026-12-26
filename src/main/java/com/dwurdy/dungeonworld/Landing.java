@@ -82,6 +82,12 @@ public final class Landing {
         return ready;
     }
 
+    /** The lodestones the platform is found by. Players never get to break them, whatever the config allows. */
+    static boolean isCenter(ServerLevel level, BlockPos pos) {
+        BlockPos center = column(level);
+        return pos.getX() == center.getX() && pos.getZ() == center.getZ() && level.getBlockState(pos).is(Blocks.LODESTONE);
+    }
+
     /** Forgets that the platform was built, so {@link #place} builds it again. */
     public static void reset(ServerLevel level) {
         level.setBlock(column(level).atY(MARKER_Y), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);

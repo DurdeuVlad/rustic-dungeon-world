@@ -1,8 +1,11 @@
 package com.dwurdy.dungeonworld.commands;
 
 import com.dwurdy.dungeonworld.DungeonWorld;
+import com.dwurdy.dungeonworld.Ending;
 import com.dwurdy.dungeonworld.ExtractionFinder;
 import com.dwurdy.dungeonworld.Landing;
+import com.dwurdy.dungeonworld.Permissions;
+import com.dwurdy.dungeonworld.Texts;
 import com.dwurdy.dungeonworld.WeeklyReset;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.minecraft.ChatFormatting;
@@ -29,33 +32,34 @@ public final class DungeonWorldCommands {
     public static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("dungeonworld")
             .executes(c -> status(c.getSource().getPlayerOrException()))
-            .then(Commands.literal("leave")
+            .then(Commands.literal("leave").requires(s -> Permissions.has(s, "leave"))
                 .executes(c -> leave(c.getSource().getPlayerOrException())))
-            .then(Commands.literal("portal").requires(s -> s.hasPermission(2))
+            .then(Commands.literal("portal").requires(s -> Permissions.has(s, "portal"))
                 .executes(c -> DungeonWorld.createPortal(c.getSource().getPlayerOrException())))
-            .then(Commands.literal("resetcooldown").requires(s -> s.hasPermission(2))
+            .then(Commands.literal("resetcooldown").requires(s -> Permissions.has(s, "resetcooldown"))
                 .executes(c -> resetCooldown(c.getSource(), c.getSource().getPlayerOrException()))
                 .then(Commands.argument("player", EntityArgument.player())
                     .executes(c -> resetCooldown(c.getSource(), EntityArgument.getPlayer(c, "player")))))
-            .then(Commands.literal("end").requires(s -> s.hasPermission(2))
+            .then(Commands.literal("end").requires(s -> Permissions.has(s, "end"))
                 .then(Commands.argument("player", EntityArgument.player())
                     .executes(c -> end(c.getSource(), EntityArgument.getPlayer(c, "player")))))
-            .then(Commands.literal("list").requires(s -> s.hasPermission(2))
+            .then(Commands.literal("list").requires(s -> Permissions.has(s, "list"))
                 .executes(c -> list(c.getSource())))
-            .then(Commands.literal("repair").requires(s -> s.hasPermission(2))
+            .then(Commands.literal("repair").requires(s -> Permissions.has(s, "repair"))
                 .executes(c -> repair(c.getSource())))
-            .then(Commands.literal("nearest").requires(s -> s.hasPermission(2))
+            .then(Commands.literal("nearest").requires(s -> Permissions.has(s, "nearest"))
                 .executes(c -> nearest(c.getSource(), DEFAULT_RADIUS))
                 .then(Commands.argument("radius", IntegerArgumentType.integer(1, MAX_RADIUS))
                     .executes(c -> nearest(c.getSource(), IntegerArgumentType.getInteger(c, "radius")))))
-            .then(Commands.literal("reset").requires(s -> s.hasPermission(2))
+            .then(Commands.literal("reset").requires(s -> Permissions.has(s, "reset"))
                 .executes(c -> reply(c.getSource(), WeeklyReset.describe(c.getSource().getServer())))
                 .then(Commands.literal("now")
-                    .executes(c -> resetNow(c.getSource())))));
+                    .executes(c -> resetNow(c.getSource()))))
+            .then(ConfigCommand.create()));
     }
 
     private static MutableComponent tr(String key, Object... args) {
-        return Component.translatable("dungeonworld." + key, args);
+        return Texts.of(key, args);
     }
 
     private static int reply(CommandSourceStack source, Component text) {
@@ -91,7 +95,7 @@ public final class DungeonWorldCommands {
             DungeonWorld.message(p, "status.not_running");
             return 0;
         }
-        DungeonWorld.finish(p, tr("run.left"), Math.min(System.currentTimeMillis(), endsAt));
+        DungeonWorld.finish(p, tr("run.left"), Math.min(System.currentTimeMillis(), endsAt), Ending.LEFT);
         return 1;
     }
 
@@ -100,7 +104,7 @@ public final class DungeonWorldCommands {
         if (endsAt == 0L) {
             return fail(source, tr("admin.not_running", target.getDisplayName()));
         }
-        DungeonWorld.finish(target, tr("run.ended_by_operator"), Math.min(System.currentTimeMillis(), endsAt));
+        DungeonWorld.finish(target, tr("run.ended_by_operator"), Math.min(System.currentTimeMillis(), endsAt), Ending.ENDED_BY_OPERATOR);
         return reply(source, tr("admin.ended", target.getDisplayName()));
     }
 
