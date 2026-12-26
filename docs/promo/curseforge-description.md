@@ -1,4 +1,4 @@
-![Dungeon World](https://media.forgecdn.net/attachments/2449/406/banner-png.png)
+![Dungeon World](https://media.forgecdn.net/attachments/2500/225/banner-png.png)
 
 **Dungeon World gives your pack a raid dimension.** Craft a portal, step through, and you get one hour of real time in a world packed with When Dungeons Arise structures. Reach an extraction zone before the clock runs out and your next run comes sooner. Once a week the whole dimension resets itself. It works on servers and in single player.
 
