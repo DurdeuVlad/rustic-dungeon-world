@@ -61,11 +61,16 @@ Install on the server and on every client (the client shows the timer and the po
 
 Dungeon World was called Rustic Dungeon World before 1.1.0. It was built for the RusticCraft 2 server.
 
+## Credits
+
+**DomnInjiner** was the first developer of Dungeon World and built the foundation of the mod, before Dwurdy took over development.
+
 ## Links
 
 - Source: [github.com/DurdeuVlad/rustic-dungeon-world](https://github.com/DurdeuVlad/rustic-dungeon-world)
 - Issues: [github.com/DurdeuVlad/rustic-dungeon-world/issues](https://github.com/DurdeuVlad/rustic-dungeon-world/issues)
 - License: MIT
+- Modpacks: free to include in any modpack, public or private. No need to ask.
 
 ***
 
