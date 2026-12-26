@@ -1,72 +1,97 @@
 [
  {
-  "file": "01-world.jpg",
-  "title": "A whole dimension of its own",
-  "description": "Overworld-style terrain from 58 dedicated biomes, from crimson forests to deserts and basalt deltas, under an orange sky."
+  "file": "01-dragon.jpg",
+  "title": "Raid a dungeon. Meet the dragon.",
+  "description": "Dungeon World turns Minecraft into an extraction shooter: go in, grab the loot, get out alive. The dragon comes with the optional mod Bosses' Rise."
  },
  {
-  "file": "02-airship.jpg",
-  "title": "Heavenly Conqueror",
-  "description": "Sky structures too: airships and the Mechanical Nest hang over the landscape."
+  "file": "02-palace.jpg",
+  "title": "40 huge dungeons to raid",
+  "description": "All 40 dungeons of When Dungeons Arise (required) stand in a dimension of their own."
  },
  {
-  "file": "03-coliseum.jpg",
-  "title": "Coliseum",
-  "description": "Every When Dungeons Arise structure is in the pool. No vanilla structures dilute it."
+  "file": "03-timer.jpg",
+  "title": "You have one hour",
+  "description": "The clock starts when you arrive and keeps running while you are offline. Pick your dungeons well."
  },
  {
-  "file": "04-thornborn.jpg",
-  "title": "Thornborn Towers",
-  "description": "Terrain features like basalt columns are kept out of structure footprints, so big dungeons generate whole."
+  "file": "04-hold.jpg",
+  "title": "Hold the exit for 60 seconds",
+  "description": "Stand on the pad while everything comes for you. Step off and the countdown starts over."
  },
  {
-  "file": "05-nest.jpg",
-  "title": "40 When Dungeons Arise structures",
-  "description": "The Mechanical Nest, Keep Kayra, Illager Fort, Coliseum, Thornborn Towers and more, with a dungeon roughly every 24 chunks."
+  "file": "05-knight.jpg",
+  "title": "Bosses three times your size",
+  "description": "With Bosses' Rise installed (optional), 5 boss lairs join the world. This is the Underworld Knight."
  },
  {
-  "file": "06-fort.jpg",
-  "title": "Illager Fort",
-  "description": "Illager forts, bandit villages and corsair ships wait in the crimson forests."
+  "file": "06-thornborn.jpg",
+  "title": "Towers over a crimson forest",
+  "description": "Overworld-style terrain made of nether biomes, under an orange sky."
  },
  {
-  "file": "07-bosses.jpg",
-  "title": "Bosses' Rise towers",
-  "description": "With Bosses' Rise installed, its Dragon Tower, Yeti Hideout, Kraken Ship, Sandworm Nest and Underworld Arena join the world."
+  "file": "07-kraken.jpg",
+  "title": "A ship with a kraken on it",
+  "description": "One of the 5 boss lairs from the optional mod Bosses' Rise."
  },
  {
-  "file": "08-chaos.jpg",
-  "title": "Born in Chaos",
-  "description": "With Born in Chaos installed, 31 of its structures join in: dark towers, graves, clown caravans and the Infernal Pumpkin."
+  "file": "08-nest.jpg",
+  "title": "Some dungeons are in the sky",
+  "description": "The Mechanical Nest hangs over the forest. Finding a way up is your problem."
  },
  {
-  "file": "09-fight.jpg",
-  "title": "Everything inside wants you dead",
-  "description": "Survival rules, structure mobs and a clock. Plan your route before the timer runs out."
+  "file": "09-conqueror.jpg",
+  "title": "Flying ships full of loot",
+  "description": "The Heavenly Conqueror drifts above the clouds."
  },
  {
-  "file": "10-portal.jpg",
-  "title": "A portal to the dungeon world",
-  "description": "Operators build crying-obsidian portals in the overworld with one command. Players walk in to start an expedition."
+  "file": "10-underworld.jpg",
+  "title": "See it from far away, then walk in",
+  "description": "Dungeons are placed whole, and terrain features are kept out of their walls."
  },
  {
-  "file": "11-enter.jpg",
-  "title": "One hour on the clock",
-  "description": "Your expedition starts the moment you arrive. The timer counts real time and keeps running while you are offline."
+  "file": "11-pumpkin.jpg",
+  "title": "Things that hunt you at night",
+  "description": "With Born in Chaos installed (optional), its monsters and 31 of its structures join in."
  },
  {
-  "file": "12-zone.jpg",
-  "title": "Find an extraction zone",
-  "description": "Glowing pads appear about once per 64 chunks. They are the way out with your loot; dying or running out of time also ends the run."
+  "file": "12-arena.jpg",
+  "title": "You will not fight them one at a time",
+  "description": "Skeleton knights and other monsters from the optional mod Born in Chaos."
  },
  {
-  "file": "13-extracting.jpg",
-  "title": "Hold the zone for 60 seconds",
-  "description": "Stand inside the marked area while the countdown runs. Step off and it starts over."
+  "file": "13-coliseum.jpg",
+  "title": "Coliseums, castles and towers",
+  "description": "A dungeon stands roughly every 24 chunks, so the next one is never far."
  },
  {
-  "file": "14-cooldown.jpg",
-  "title": "Back home, then a cooldown",
-  "description": "Extraction returns you to your own portal. The next run opens four hours later."
+  "file": "14-dragontower.jpg",
+  "title": "The Dragon Tower",
+  "description": "You can see where the dragon lives long before you meet it. Needs the optional mod Bosses' Rise."
+ },
+ {
+  "file": "15-worm.jpg",
+  "title": "A sandworm in the arena",
+  "description": "It comes out of the ground. From the optional mod Bosses' Rise."
+ },
+ {
+  "file": "16-portal.jpg",
+  "title": "Step into the portal to start",
+  "description": "Craft a portal, place it in the overworld and walk in. It works on servers and in single player."
+ },
+ {
+  "file": "17-exit.jpg",
+  "title": "Follow the arrow to the exit",
+  "description": "The screen shows how far the nearest extraction zone is and which way to run."
+ },
+ {
+  "file": "18-greedy.jpg",
+  "title": "One more chest, or run?",
+  "description": "Extract and you keep everything. Die, and your loot stays in the dungeon."
+ },
+ {
+  "file": "19-cooldown.jpg",
+  "title": "Four hours until the next raid",
+  "description": "After a run the portal makes you wait. Server owners can change the run length and the wait."
  }
 ]
