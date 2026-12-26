@@ -47,6 +47,6 @@ cards=[
 O2='/tmp/promo/dungeonworld/gallery/'
 import shutil; shutil.rmtree(O2,ignore_errors=True)
 J=[(*c,O2+f'gallery-{k}.png') for k,c in cards]
-B2=dict(BRAND,tagline='One hour. One shared dungeon world. Get out before the clock runs out.',chips=["NeoForge","1.21.1","When Dungeons Arise"])
+B2=dict(BRAND,tagline='One hour. One shared dungeon world. Get out before the clock runs out.',chips=["NeoForge 1.21.1","Forge 1.20.1","When Dungeons Arise"])
 J.append((*header_banner(B2,HERO),O2+'banner.png'))
 render_all(J)
