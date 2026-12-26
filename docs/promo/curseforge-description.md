@@ -53,8 +53,8 @@ Most structure mods scatter dungeons across the overworld, where they get looted
 
 ## Requirements
 
-- Minecraft **1.21.1**, NeoForge **21.1.172+**, Java 21
-- [When Dungeons Arise](https://www.curseforge.com/minecraft/mc-mods/when-dungeons-arise) 2.1.64 or later (required)
+- Minecraft **1.21.1**: NeoForge **21.1.172+**, Java 21, [When Dungeons Arise](https://www.curseforge.com/minecraft/mc-mods/when-dungeons-arise) 2.1.64 or later (required)
+- Minecraft **1.20.1**: Forge **47.1.10+**, Java 17, [When Dungeons Arise](https://www.curseforge.com/minecraft/mc-mods/when-dungeons-arise) 2.1.57 or later (required). 39 of its structures appear here instead of 40.
 - Optional: Bosses' Rise, Born in Chaos, In Control
 
 Install on the server and on every client (the client shows the timer and the pointer).
