@@ -44,7 +44,7 @@ Nearly everything can be changed without touching code, in the file or in the ga
 /dungeonworld config reset sky.dayColor                 back to the default
 ```
 
-Changes are saved to the file at once and the answer says when they apply. It works from the console and command blocks too. After editing a file by hand, restart the server: Forge misses some edits while it runs.
+Changes are saved to the file at once and the answer says when they apply. It works from the console and command blocks too. Edits of the files are picked up while the server runs.
 
 **Modpack makers:** ship the files below in your pack's `config` folder. They only need the lines you change; the game fills in the rest. An update never changes a setting you left alone.
 

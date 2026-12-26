@@ -89,6 +89,7 @@ public final class DungeonWorld {
         MinecraftForge.EVENT_BUS.addListener(Permissions::register);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, Permissions::login);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, Permissions::respawn);
+        MinecraftForge.EVENT_BUS.addListener(ConfigFile::tick);
         MinecraftForge.EVENT_BUS.addListener(DungeonRules::login);
         MinecraftForge.EVENT_BUS.addListener(DungeonRules::tick);
         MinecraftForge.EVENT_BUS.addListener(PlayerRules::attack);
