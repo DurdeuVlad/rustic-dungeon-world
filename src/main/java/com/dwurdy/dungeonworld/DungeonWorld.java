@@ -82,6 +82,7 @@ public final class DungeonWorld {
         container.registerConfig(ModConfig.Type.COMMON, Texts.SPEC, "dungeonworld-messages.toml");
         NeoForge.EVENT_BUS.addListener(Permissions::register);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Permissions::login);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Permissions::respawn);
         NeoForge.EVENT_BUS.addListener(DungeonRules::login);
         NeoForge.EVENT_BUS.addListener(DungeonRules::tick);
         NeoForge.EVENT_BUS.addListener(PlayerRules::damage);

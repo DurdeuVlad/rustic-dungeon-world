@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.server.permission.PermissionAPI;
 import net.neoforged.neoforge.server.permission.events.PermissionGatherEvent;
@@ -42,7 +43,16 @@ public final class Permissions {
 
     /** Runs after the permission mod's own login listener. */
     static void login(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player
+        sendCommands(event.getEntity());
+    }
+
+    /** The list after a death is built too early as well. */
+    static void respawn(PlayerEvent.PlayerRespawnEvent event) {
+        sendCommands(event.getEntity());
+    }
+
+    private static void sendCommands(Player joined) {
+        if (joined instanceof ServerPlayer player
             && LEVELS.entrySet().stream().anyMatch(node -> has(player, node.getKey()) != player.hasPermissions(node.getValue()))) {
             player.server.getCommands().sendCommands(player);
         }
