@@ -2,6 +2,8 @@
 
 Timed expeditions into a shared dungeon dimension, for Minecraft 1.21.1 on NeoForge 21.1.172 or later. Needs When Dungeons Arise.
 
+This is the 1.21.1 branch. Minecraft 1.20.1 on Forge lives on [`ver/1.20.1`](https://github.com/DurdeuVlad/rustic-dungeon-world/tree/ver/1.20.1).
+
 Formerly "Rustic Dungeon World" (renamed in 1.1.0). This repository was rebuilt from the compiled `rustic-dungeon-world-1.0.0.jar`, decompiled with CFR 0.152 and refactored since.
 
 ## How it plays
