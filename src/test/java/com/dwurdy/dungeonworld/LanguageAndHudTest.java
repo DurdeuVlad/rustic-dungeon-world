@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 class LanguageAndHudTest {
     private static final Path RESOURCES = Path.of(System.getProperty("dungeonworld.resources", "src/main/resources"));
     private static final Pattern FULL_KEY = Pattern.compile("translatable\\(\"([a-z0-9_.]+[a-z0-9_])\"");
-    private static final Pattern SHORT_KEY = Pattern.compile("(?:\\btr\\(|message\\(p, |message\\(target, )\"([a-z0-9_.]+)\"");
+    private static final Pattern SHORT_KEY = Pattern.compile("(?:\\btr\\(|message\\(p, |message\\(target, |Texts\\.of\\()\"([a-z0-9_.]+[a-z0-9_])\"");
 
     @Test
     void everyMessageHasEnglishText() throws IOException {

@@ -4,8 +4,8 @@ import com.dwurdy.dungeonworld.DungeonFeatureProtection;
 import com.dwurdy.dungeonworld.DungeonWorld;
 import com.dwurdy.dungeonworld.StructurePolicy;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -23,8 +23,9 @@ public abstract class FeatureGenerationMixin {
         if (!DungeonWorld.dungeon(level.getLevel())) {
             return;
         }
-        ResourceLocation id = level.registryAccess().registryOrThrow(Registries.PLACED_FEATURE).getKey((PlacedFeature) (Object) this);
-        if (StructurePolicy.blockedFeature(id) || DungeonFeatureProtection.blocked(level, pos, id)) {
+        Registry<PlacedFeature> registry = level.registryAccess().registryOrThrow(Registries.PLACED_FEATURE);
+        PlacedFeature feature = (PlacedFeature) (Object) this;
+        if (StructurePolicy.blockedFeature(registry, feature) || DungeonFeatureProtection.blocked(level, pos, registry.getKey(feature))) {
             cir.setReturnValue(false);
         }
     }
