@@ -12,6 +12,7 @@ import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
 
 /** Client side of the mod. Only {@link DungeonWorld} calls {@link #init}, and only on a client. */
 public final class DungeonWorldClient {
@@ -26,6 +27,8 @@ public final class DungeonWorldClient {
     private static final int LINE = 12;
     private static final int ARROW = 10;
     private static final ResourceLocation ARROW_TEXTURE = DungeonWorld.id("textures/gui/arrow.png");
+
+    private static int ticks;
 
     public enum HudAnchor {
         TOP, BOTTOM, HIDDEN
@@ -47,12 +50,19 @@ public final class DungeonWorldClient {
     }
 
     static void init(ModLoadingContext container) {
-        container.registerConfig(ModConfig.Type.CLIENT, SPEC);
+        ConfigFile.register(container, ModConfig.Type.CLIENT, SPEC, "dungeonworld-client.toml");
         MinecraftForge.EVENT_BUS.addListener(DungeonWorldClient::hud);
+        MinecraftForge.EVENT_BUS.addListener(DungeonWorldClient::tick);
         MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
             DungeonHudState.clear();
             DungeonRules.forget();
         });
+    }
+
+    private static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && ++ticks % 20 == 0) {
+            ConfigFile.check(ModConfig.Type.CLIENT);
+        }
     }
 
     private static void hud(RenderGuiEvent.Post event) {
