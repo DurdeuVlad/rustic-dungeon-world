@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- A setting changed with `/dungeonworld config` could fall back to its old value when another one was changed half a second earlier, for example by command blocks.
+
 ## 1.4.0 - 2026-12-26
 
 Make the dungeon your own: 35 new settings, every one of them also a command, and nothing plays differently until you change it. Players with 1.3.x can still join a 1.4.0 server and the other way round. Only breaking the blocks you allow and the sky colors need 1.4.0 on both sides.

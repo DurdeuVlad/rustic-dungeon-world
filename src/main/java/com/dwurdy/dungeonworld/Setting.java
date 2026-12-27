@@ -226,7 +226,7 @@ public final class Setting {
 
     /** Takes effect and is written to the file at once. */
     public void set(Object newValue) {
-        value.set(newValue);
+        RecentChanges.set(spec, value, newValue);
         value.clearCache();
         spec.save();
     }

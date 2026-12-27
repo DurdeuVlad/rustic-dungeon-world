@@ -80,6 +80,7 @@ public final class DungeonWorld {
         container.registerConfig(ModConfig.Type.COMMON, DungeonSettings.SPEC);
         container.registerConfig(ModConfig.Type.COMMON, WeeklyReset.SPEC, "dungeonworld-reset.toml");
         container.registerConfig(ModConfig.Type.COMMON, Texts.SPEC, "dungeonworld-messages.toml");
+        bus.addListener(RecentChanges::onReload);
         NeoForge.EVENT_BUS.addListener(Permissions::register);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Permissions::login);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Permissions::respawn);
