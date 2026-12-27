@@ -4,7 +4,8 @@
 usage: boot_server.py <forge|neoforge>:<loader version> <mod jar> [<curseforge file id>/<file name> ...]
 
 Passes when the server starts, the landing area and an extraction zone generate, a manual reset
-archives the dimension on the next start, and nothing crashes on the way.
+archives the dimension on the next start, nothing crashes on the way, and the world still opens
+after Dungeon World is removed.
 EXTRA_BIOMES (comma separated ids or #tags) goes into the extraBiomes config list.
 PORT moves the server to another port (default 25565), so several can run side by side.
 """
@@ -145,6 +146,11 @@ def main():
     server.stop()
     if not any((folder / "world/dungeon-world-backups").iterdir()):
         sys.exit("FAILED: the reset kept no backup")
+
+    (folder / "mods" / jar.name).unlink()
+    server = Server(folder)
+    server.wait_for(r"Done \(", 400)
+    server.stop()
     print("PASSED")
 
 
