@@ -15,6 +15,7 @@
     "StructureBiomeCheckMixin",
     "ComparatorUpdateMixin",
     "LoginAfterRunMixin",
+    "LevelDataMixin",
     "DungeonBreakingMixin",
     "DungeonBreakEventMixin",
     "KeepItemsOnDeathMixin",
