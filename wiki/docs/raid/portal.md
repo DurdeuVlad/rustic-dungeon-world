@@ -18,6 +18,8 @@ You need 6 crying obsidian, 2 eyes of ender and 1 diamond:
 
 You find crying obsidian in ruined portals, and piglins trade it for gold.
 
+{{ picture("portal-kit", "The kit in the hand, and the portal it becomes", "A player holds up a purple portal kit beside a finished portal with a frame of crying obsidian and a step in front") }}
+
 ## Place it
 
 Use the kit on the ground in the **Overworld**. The portal faces you, with a step in front. It needs clear space, 4 wide, 5 high and 3 deep.

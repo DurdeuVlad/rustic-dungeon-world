@@ -19,7 +19,7 @@ extra:
     name: Dungeon World
     theme_colour: "#38060c"
     heading_font: fonts/grenze-gotisch.woff2
-    picture: shots/06-thornborn.webp
+    picture: pictures/arrival.webp
     search_hint: portal, extraction, cooldown...
     runs_on: "For Minecraft 1.21.1 on NeoForge and 1.20.1 on Forge. The server and every player need it, together with When Dungeons Arise."
     download: https://www.curseforge.com/minecraft/mc-mods/dungeon-world

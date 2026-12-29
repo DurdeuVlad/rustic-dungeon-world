@@ -27,6 +27,8 @@ The wait starts when the expedition ends. It runs while you are offline too. `/d
 
 Only by going in again. Where you died is far from where you arrive, and items on the ground vanish after a few minutes while somebody is near. A friend who is still inside can pick them up for you.
 
+{{ picture("loot-lost", "What you carried stays where you died.", "A sword, a pickaxe, a diamond, gold and iron lie on the stone floor of an empty hall with torches") }}
+
 If your server has a grave mod, your grave stays there until the [reset](reset.md).
 
 ## If you log out inside

@@ -18,6 +18,8 @@ The hills, valleys and coasts are shaped like the Overworld. What grows on them 
 | **Desert** | Open sand. The best view, and no cover |
 | **Ocean** | Dungeons stand here too, such as ships |
 
+{{ picture("lands", "Crimson forest, warped forest, basalt and desert, put side by side for this picture", "Red fungi, blue green fungi, dark basalt columns and yellow sand with cacti under an orange sky") }}
+
 Each stretch of land is about 400 blocks wide. Then another begins. Servers can [add biomes of other mods](../packs/biomes.md).
 
 ## Day and night

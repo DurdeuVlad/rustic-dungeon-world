@@ -23,11 +23,15 @@ Stand on the pad. A countdown starts by itself.
 - **More players can use it at once.** Each one has a countdown of their own.
 - **Keep an eye on the hour.** If it ends before your 60 seconds do, you did not extract.
 
+{{ picture("pad", "Two can hold it better than one.", "Two players stand back to back on the green pad while zombies and skeletons come from three sides") }}
+
 {{ shot("04-hold", "34 seconds to go") }}
 
 ## What you get
 
 You are back at your portal with everything you carry, and your next expedition starts after **two hours instead of four**.
+
+{{ picture("home-again", "Home, with the loot", "A player steps out of the purple portal with a full bundle, and two friends wait in the meadow") }}
 
 ## Other ways out
 
