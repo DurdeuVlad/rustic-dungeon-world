@@ -1,0 +1,72 @@
+# The page "Version history" (/history/) is made from this file, newest version first.
+#
+#   = version | date | Minecraft versions        leave the date empty before the release:
+#                                                the version stays hidden until its tag exists
+#   ~ one sentence about it       & what a player has to do, such as "Server and players need it."
+#   + new     * changed     ! fixed, so the versions below can still have it
+#   ? above the first version: a problem the newest version still has
+#
+#   [1.20.1]       right after the sign: only on this Minecraft version
+#   [since 1.2.0]  versions before 1.2.0 did not have this problem
+#   | nolink       at the end of a = line: GitHub shows no release page for it
+#
+# Facts come from the release notes. Write for players, in plain words.
+
+name Dungeon World
+main 1.21.1
+
+? [1.21.1] Two settings changed by command within half a second: one of them can go back to its old value. Wait a second between two commands.
+? [1.20.1] A world does not open after the mod is removed from it. Keep the mod in for now.
+
+= 1.4.1 | 2026-12-26 | 1.20.1
+! [1.20.1] Settings that a modpack ships in `defaultconfigs` could be lost at the first start of a world. It was rare: 4 of 300 starts on a busy computer.
+! [1.20.1] Saving `dungeonworld-client.toml` while you played could reset the colors and the place of the timer.
+
+= 1.4.0 | 2026-12-26 | 1.21.1 1.20.1
+~ Thirty-five new settings, all of them changeable in the game.
+& Players with 1.3 can still join. Only breaking blocks and sky colors need the new version on both sides.
++ `/dungeonworld config` shows and changes every setting.
++ Choose if players may place and break blocks, if they are in adventure mode, and if explosions break blocks.
++ A cooldown of its own for each way a run can end.
++ Keep items after death, switch PvP off, block commands in the dungeon.
++ Reward commands, and monster health and damage.
++ A reset every few days, and your own warning times.
++ Day length, sky colors, relic chances and structures to leave out.
++ Your own texts in `dungeonworld-messages.toml`, permission nodes, and timer colors for each player.
+* A new schedule counts from the moment you change it.
+! If the arrival platform was taken apart, nobody could enter any more.
+
+= 1.3.2 | 2026-12-25 | 1.21.1
+! [1.21.1] A player who logged off in the dungeon on 1.20.1 came back in adventure mode at the world spawn after the world moved to 1.21.1.
+
+= 1.3.1 | 2026-12-24 | 1.21.1 1.20.1
+~ The first version for Minecraft 1.20.1 (25 December). There the Small Prairie House stands in for the Mining Complex and Kisegi Sanctuary, and there is no settings screen.
+! [1.21.1] The pointer skipped extraction zones that load slowly.
+! An extraction placed you for a moment at your dungeon coordinates in the Overworld.
+
+= 1.3.0 | 2026-12-22 | 1.21.1
+& Players with 1.2 can't join a server with 1.3.0 or newer.
++ A portal kit that you can craft.
++ A pointer to the way out.
++ Extracting halves the cooldown.
++ `extractionSeconds`, `protectDungeon`, `keepBackups` and the place of the timer.
++ A creative tab, and texts that can be translated.
++ New dungeon land is made twice as fast.
+* The dungeon is reset at the next restart. Before, the reset stopped the server.
+! The first player to enter froze the server, for 26 seconds in a pack with 200 mods.
+! Logging in after a reset froze the server.
+! Beds exploded.
+! 58 errors in the log without Born in Chaos.
+! A damaged reset file stopped the server from starting.
+! Some extra biomes crashed the game.
+
+= 1.2.1 | 2026-12-21 | 1.21.1
++ The extraction marker has a look of its own.
+
+= 1.2.0 | 2026-12-21 | 1.21.1
++ Biomes of other mods, with `extraBiomes`.
+! Extraction zones did nothing. The old ones stay broken until the next reset.
+! The game crashed at the start without Bosses' Rise.
+
+= 1.1.0 | 2026-11-13 | 1.21.1
++ The first public version. It needs When Dungeons Arise.

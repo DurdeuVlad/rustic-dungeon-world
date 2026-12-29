@@ -68,3 +68,5 @@ nav:
       - For modpack makers: packs/index.md
       - Add your own biomes: packs/biomes.md
       - Change it with a data pack: packs/datapack.md
+  - Versions:
+      - Version history: history.md
