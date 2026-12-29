@@ -1,0 +1,21 @@
+{% extends "main.html" %}
+{% block kind %}wide{% endblock %}
+{% macro step(shot, zone, time, late, title) %}
+<li><img src="{{ ('shots/' ~ shot ~ '.webp')|url }}" alt="" width="1280" height="720" loading="lazy"><div>
+<span class="hud"><span{% if late %} class="late"{% endif %}>Dungeon time: {{ time }}</span>{% if zone %}<i>Extraction zone: {{ zone }} m</i>{% endif %}</span>
+<h2>{{ title }}</h2>{{ caller() }}</div></li>
+{% endmacro %}
+{% block hero %}
+<section class="sky">
+  <h1>One hour. Then get out.</h1>
+  <p>Step through a portal into a world full of dungeons. Take what you can carry, and reach an extraction zone before the clock stops.</p>
+  <p class="go"><a class="button" href="{{ 'raid/start/'|url }}">Your first expedition</a><a class="button quiet" href="{{ 'servers/'|url }}">Set up a server</a></p>
+  <p class="for">{{ config.extra.brand.runs_on }}</p>
+</section>
+<ol class="hour">
+{% call step('02-palace', '612', '00:59:58', false, 'Pick a dungeon') %}<p>Forts, towers, palaces and flying ships stand everywhere, one about every 400 blocks. <a href="{{ 'world/dungeons/'|url }}">All dungeons</a></p>{% endcall %}
+{% call step('01-dragon', '484', '00:37:12', false, 'Fight for it') %}<p>The guards come with the dungeon. With Bosses' Rise installed, so does the dragon. <a href="{{ 'world/monsters/'|url }}">Monsters</a></p>{% endcall %}
+{% call step('18-greedy', '369', '00:21:00', false, 'One more chest?') %}<p>If you die, everything you carry stays in the dungeon. <a href="{{ 'world/loot/'|url }}">Loot and relics</a></p>{% endcall %}
+{% call step('04-hold', '0', '00:00:40', true, 'Hold the pad') %}<p>Stand on the green pad for 60 seconds. You are home with your loot, and your next run is only two hours away instead of four. <a href="{{ 'raid/extraction/'|url }}">Getting out</a></p>{% endcall %}
+</ol>
+{% endblock %}

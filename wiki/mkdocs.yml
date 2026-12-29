@@ -1,0 +1,70 @@
+# Dungeon World wiki. How it is built: README.md in this folder.
+site_name: Dungeon World Wiki
+site_description: Expeditions, extraction zones, dungeons, monsters and all settings of Dungeon World for Minecraft.
+site_url: https://durdeuvlad.github.io/rustic-dungeon-world/
+docs_dir: docs
+site_dir: site
+strict: true
+
+theme:
+  name: null
+  custom_dir: shell/theme
+  static_templates: [404.html]
+
+hooks: [shell/hooks.py]
+
+extra:
+  data_module: dungeon_data.py
+  brand:
+    name: Dungeon World
+    theme_colour: "#38060c"
+    heading_font: fonts/grenze-gotisch.woff2
+    picture: shots/06-thornborn.webp
+    search_hint: portal, extraction, cooldown...
+    runs_on: "For Minecraft 1.21.1 on NeoForge and 1.20.1 on Forge. The server and every player need it, together with When Dungeons Arise."
+    download: https://www.curseforge.com/minecraft/mc-mods/dungeon-world
+    source: https://github.com/DurdeuVlad/rustic-dungeon-world
+    issues: https://github.com/DurdeuVlad/rustic-dungeon-world/issues
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: "#"
+      toc_depth: 2-3
+
+validation:
+  links:
+    anchors: warn
+
+nav:
+  - Home: index.md
+  - Your expedition:
+      - Your first expedition: raid/start.md
+      - The portal: raid/portal.md
+      - Getting out: raid/extraction.md
+      - The hour and the wait: raid/time.md
+      - Rules inside: raid/rules.md
+      - The weekly reset: raid/reset.md
+      - Player commands: raid/commands.md
+      - Questions and problems: faq.md
+  - The dungeon:
+      - Land and sky: world/land.md
+      - All dungeons: world/dungeons.md
+      - Monsters: world/monsters.md
+      - Loot and relics: world/loot.md
+  - Run a server:
+      - Set it up: servers/index.md
+      - Make it your own: servers/recipes.md
+      - Rewards and penalties: servers/rewards.md
+      - Schedule the reset: servers/reset.md
+      - All settings: servers/settings.md
+      - Staff commands: servers/commands.md
+      - Permissions: servers/permissions.md
+      - When something is wrong: servers/repair.md
+  - Modpacks:
+      - For modpack makers: packs/index.md
+      - Add your own biomes: packs/biomes.md
+      - Change it with a data pack: packs/datapack.md
