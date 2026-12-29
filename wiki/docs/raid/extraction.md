@@ -10,7 +10,7 @@ The line under your timer shows the nearest extraction zone. The arrow turns wit
 
 <p class="hud"><span>Dungeon time: 00:21:00</span><i>Extraction zone: 369 m</i></p>
 
-Zones stand about 1000 blocks apart. Right after you arrive the line can be missing for a moment, while the game is still looking.
+Zones stand about 1000 blocks apart. Right after you arrive the line can be missing for a moment.
 
 {{ shot("17-exit", "An extraction zone: green tiles, four lamps, and a marker in the middle") }}
 
@@ -19,9 +19,8 @@ Zones stand about 1000 blocks apart. Right after you arrive the line can be miss
 Stand on the pad. A countdown starts by itself.
 
 - **Stay on the pad.** You can walk and fight on it. One step off, and the countdown starts again at 60.
-- **Monsters do not wait.** Clear the place first if you have the time.
 - **More players can use it at once.** Each one has a countdown of their own.
-- **Keep an eye on the hour.** If it ends before your 60 seconds do, you did not extract.
+- **The hour runs on.** If it ends before your 60 seconds do, you did not extract.
 
 {{ picture("pad", "Two can hold it better than one.", "Two players stand back to back on the green pad while zombies and skeletons come from three sides") }}
 
@@ -35,4 +34,4 @@ You are back at your portal with everything you carry, and your next expedition 
 
 ## Other ways out
 
-`/dungeonworld leave` takes you home at any moment, with your things. It costs the full wait. See [The hour and the wait](time.md).
+`/dungeonworld leave` takes you home at any moment, with your things, for the [full wait](time.md).

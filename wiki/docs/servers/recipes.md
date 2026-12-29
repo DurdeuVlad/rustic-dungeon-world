@@ -4,7 +4,7 @@ description: Ready commands for the changes owners ask for most.
 keywords: [customize, configure, keep inventory, home, tpa, block commands, difficulty, easy, hard, pvp, break blocks, mining, shorter cooldown]
 ---
 
-Copy, paste, done. Everything here is also a line in `config/dungeonworld-common.toml`, and every change is saved at once.
+Every change is saved at once, in `config/dungeonworld-common.toml`.
 
 ## Shorter waits for a small group
 
@@ -90,7 +90,7 @@ It counts for monsters that appear from now on.
 /dungeonworld config add structures.blockedStructures dungeonworld:dungeons_arise_plague_asylum
 ```
 
-Another one takes its place, in land that nobody has seen yet. Type `dungeonworld:` and press Tab to see the names.
+It counts for land that nobody has seen yet. Type `dungeonworld:` and press Tab to see the names.
 
 ## A blue sky
 
@@ -100,7 +100,7 @@ Another one takes its place, in land that nobody has seen yet. Type `dungeonworl
 
 ## Your own words
 
-Every message to players can be changed, with colours:
+Every message can be changed, with colours:
 
 ```text
 /dungeonworld config list messages

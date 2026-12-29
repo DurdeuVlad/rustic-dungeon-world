@@ -8,7 +8,7 @@ keywords: [biome, crimson, warped, desert, basalt, ocean, night, day, sky, terra
 
 ## Four lands and the sea
 
-The hills, valleys and coasts are shaped like the Overworld. What grows on them is not.
+The land is shaped like the Overworld.
 
 | Land | What you see |
 |---|---|
@@ -20,7 +20,7 @@ The hills, valleys and coasts are shaped like the Overworld. What grows on them 
 
 {{ picture("lands", "Crimson forest, warped forest, basalt and desert, put side by side for this picture", "Red fungi, blue green fungi, dark basalt columns and yellow sand with cacti under an orange sky") }}
 
-Each stretch of land is about 400 blocks wide. Then another begins. Servers can [add biomes of other mods](../packs/biomes.md).
+Each stretch of land is about 400 blocks wide. Servers can [add biomes of other mods](../packs/biomes.md).
 
 ## Day and night
 
@@ -30,4 +30,4 @@ Monsters come out at night. Skeletons and zombies do not burn in the morning.
 
 ## No villages, no strongholds
 
-There are no structures of the normal game here: no villages, mineshafts or strongholds. Only [the dungeons](dungeons.md).
+There are no structures of the normal game, only [the dungeons](dungeons.md).

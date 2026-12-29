@@ -22,7 +22,7 @@ Without a permission mod, everybody has the first two, and operators from level 
 
 ## Only for some ranks
 
-With LuckPerms, new players stay out until they have a rank:
+New players stay out until they have a rank:
 
 ```text
 /lp group default permission set dungeonworld.enter false

@@ -4,7 +4,7 @@ description: Once a week the dungeon is made new. What is lost and what stays.
 keywords: [reset, wipe, weekly, monday, new world, regenerate, loot again]
 ---
 
-On a server the whole dungeon is made new once a week, normally on **Monday at 05:00**, at the next restart after that. All chests are full again and the land is different. Your server can choose another time.
+Normally that is at the first restart after **Monday 05:00**. All chests are full again and the land is different. Your server can choose another time.
 
 | Gone | Stays |
 |---|---|
@@ -13,7 +13,7 @@ On a server the whole dungeon is made new once a week, normally on **Monday at 0
 
 ## If you are inside at that moment
 
-You come back to your portal with your things, and you do **not** have to wait. That is also true if you were offline.
+You come back to your portal with your things and do **not** have to wait, also if you were offline.
 
 ## In single player
 

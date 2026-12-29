@@ -18,11 +18,11 @@ You need operator level 2, or the [permission](permissions.md). They work from t
 | `/dungeonworld reset now` | Resets at the next start |
 | `/dungeonworld config` | [All settings](settings.md) |
 
-Do not use `/locate` in the dungeon. In a new world it can freeze the server for minutes. `/dungeonworld nearest` does the same job without that.
+Do not use `/locate` in the dungeon. In a new world it can freeze the server for minutes. Use `/dungeonworld nearest`.
 
 ## Look around without an expedition
 
-In creative or spectator mode, operators can visit the dungeon freely. There is no clock and no wait:
+In creative or spectator mode, operators can visit the dungeon without clock and wait:
 
 ```text
 /execute in dungeonworld:dungeon run tp @s ~ 150 ~

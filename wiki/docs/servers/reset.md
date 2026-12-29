@@ -4,13 +4,13 @@ description: Choose the day and hour, and what happens when the time comes.
 keywords: [reset, weekly, daily, schedule, restart, time zone, backup, regenerate, stop server, wipe now]
 ---
 
-Normally the dungeon resets every Monday at 05:00, in the time zone of the server. It does **not** stop your server: the reset happens at the next restart after that time.
+Normally the dungeon resets at the first restart after Monday 05:00, in the time zone of the server. It does **not** stop your server.
 
 ## Which one fits you?
 
 | Your server | What to set |
 |---|---|
-| Restarts every night anyway | Nothing. It resets in the first restart after Monday 05:00 |
+| Restarts every night anyway | Nothing |
 | Runs for weeks, and the host starts it again after a stop | `reset.whenDue` to `STOP_SERVER` |
 | Runs for weeks, and nobody starts it again | Leave it, and restart by hand |
 
@@ -47,8 +47,8 @@ Every day:
 /dungeonworld reset now
 ```
 
-It happens the next time the server starts. With `STOP_SERVER` the server stops right away.
+It happens at the next start. With `STOP_SERVER` the server stops right away.
 
 ## The old dungeons
 
-The last two are kept in the folder of your world, under `dungeon-world-backups`. Older ones are deleted. They can be large: set `reset.keepBackups` to 0 if you have little space, or to -1 to keep all.
+The last two are kept in the folder of your world, under `dungeon-world-backups`. They can be large: `reset.keepBackups` 0 keeps none, -1 keeps all.

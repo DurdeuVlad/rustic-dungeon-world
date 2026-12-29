@@ -4,8 +4,6 @@ description: Let the server run commands when an expedition starts or ends.
 keywords: [reward, money, economy, crate, command, onextract, ondeath, announce, player name]
 ---
 
-The server can run commands of your choice at five moments:
-
 | Setting | When |
 |---|---|
 | `commands.onStart` | A player walks in |
@@ -33,4 +31,4 @@ Tell the whole server:
 Your economy or crate mod works the same way, with its own command.
 
 !!! warning "Who may change these"
-    These commands run with the rights of the server. So you need that operator level to change them, not only the permission for `/dungeonworld config`.
+    These commands run with the rights of the server. To change them you need that operator level, not only the permission for `/dungeonworld config`.
