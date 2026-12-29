@@ -6,7 +6,7 @@ keywords: [mobs, spawn, boss, dragon, kraken, sandworm, yeti, underworld knight,
 
 ## Guards
 
-The dungeons bring their own guards, such as illagers and skeletons. They stand inside from the start. Expect more of them than in a normal building of the game.
+The dungeons bring their own guards, such as illagers and skeletons, and more of them than a normal building of the game.
 
 ## Outside
 
@@ -43,7 +43,5 @@ They come from the optional mod Bosses' Rise, each in its own [building](dungeon
 {{ shot("15-worm", "The sandworm comes out of the ground.") }}
 
 </div>
-
-## Too hard, or too easy?
 
 An admin can change [their health and damage](../servers/settings.md#monsters).

@@ -4,7 +4,7 @@ description: Every setting of the server, with its default and what it does.
 keywords: [config, configuration, toml, options, dungeonworld-common, default]
 ---
 
-Change them in the game, from the console or in the file. Nothing needs a restart unless the answer says so.
+Change them in the game, from the console or in the file. The answer says if one needs a restart.
 
 ```text
 /dungeonworld config
@@ -14,7 +14,7 @@ Change them in the game, from the console or in the file. Nothing needs a restar
 /dungeonworld config reset deathCooldownPercent
 ```
 
-Lists have two commands of their own:
+For lists:
 
 ```text
 /dungeonworld config add blocks.breakableBlocks minecraft:cobweb

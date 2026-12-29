@@ -4,7 +4,7 @@ description: The price of the portal, how close dungeons stand, and which monste
 keywords: [datapack, kubejs, recipe, spacing, more dungeons, structure set, biome modifier, spawn, json]
 ---
 
-These parts are normal data files. A data pack with the same path replaces them, and KubeJS can do the same.
+A data pack or KubeJS can replace these files:
 
 | What | File |
 |---|---|

@@ -30,7 +30,7 @@ What you carry stays in the dungeon, and you wait four hours. If time runs out w
 
 ### Why is there no exit in sight?
 
-Extraction zones are about 1000 blocks apart. Follow the arrow under your timer, and leave early enough.
+Extraction zones are about 1000 blocks apart. Follow the arrow under your timer.
 
 [Getting out](raid/extraction.md)
 

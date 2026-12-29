@@ -4,7 +4,7 @@ description: Every building that can stand in the dungeon, by the mod it comes f
 keywords: [structures, when dungeons arise, born in chaos, bosses rise, castle, tower, ship, list, dragon tower, keep kayra, coliseum]
 ---
 
-One stands about every 24 chunks, which is about 400 blocks. Which one is luck. With Born in Chaos installed, about every fourth is one of that mod.
+One stands about every 24 chunks, which is about 400 blocks. With Born in Chaos installed, about every fourth is one of that mod.
 
 ## When Dungeons Arise { #arise }
 

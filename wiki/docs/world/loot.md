@@ -4,9 +4,7 @@ description: What is in the chests, and what other mods can add.
 keywords: [chest, treasure, relic, rpg series, tier, items, reward]
 ---
 
-Every dungeon has the chests of the mod it comes from. The big ones have the most and the best guards.
-
-Chests are shared. Who comes first takes it, and a chest fills again only at the [weekly reset](../raid/reset.md).
+Chests are shared and fill again only at the [weekly reset](../raid/reset.md). Big dungeons have the most.
 
 {{ shot("18-greedy", "One more chest, or run?") }}
 
@@ -21,6 +19,4 @@ If your pack has mods of the **RPG Series** that bring relics, every dungeon che
 | Tier 3 | 5% |
 | Tier 4 | 1% |
 
-Each tier is a chance of its own, so one chest can hold several. Without such a mod nothing is added.
-
-Admins can [change the chances](../servers/settings.md#relics) or turn relics off.
+One chest can hold several. Admins can [change the chances](../servers/settings.md#relics) or turn relics off.

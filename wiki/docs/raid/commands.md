@@ -11,7 +11,7 @@ keywords: [command, leave, status, time left]
 
 ## Move or hide the timer
 
-Each player has a file for this on their own computer: `config/dungeonworld-client.toml`.
+Edit `config/dungeonworld-client.toml` on your own computer.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -23,4 +23,4 @@ Each player has a file for this on their own computer: `config/dungeonworld-clie
 | `hudWarningColor` | `#FF6666` | That red |
 | `hudPointerColor` | `#8CFF8C` | Colour of the way to the zone |
 
-Commands for admins are on [Staff commands](../servers/commands.md).
+[Staff commands](../servers/commands.md)

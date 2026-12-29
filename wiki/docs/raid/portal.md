@@ -26,7 +26,7 @@ Use the kit on the ground in the **Overworld**. The portal faces you, with a ste
 
 Walk in from the side with the step. **Keep that side free:** it is where you come back.
 
-One portal is enough for everybody. All portals lead to the same place in the dungeon, and each player returns to the portal they used.
+One portal is enough for everybody. All lead to the same place, and each player returns to the portal they used.
 
 ## Take it with you
 

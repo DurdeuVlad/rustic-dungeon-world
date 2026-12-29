@@ -1,6 +1,6 @@
 ---
 title: Set it up
-description: Install two mods, place one portal, done.
+description: Install two mods, place one portal.
 keywords: [install, setup, requirements, java, neoforge, forge, dedicated server, dependency]
 ---
 
@@ -33,10 +33,10 @@ Players can also [craft portals](../raid/portal.md). If only yours should exist:
 
 ## Decide three things
 
-- **How long?** One hour inside and four hours of waiting is made for a public server. For a small group, shorter waits are more fun: [Make it your own](recipes.md).
+- **How long?** One hour inside and four hours of waiting suit a public server. [Shorten the wait](recipes.md) for a small group.
 - **When does it reset?** Every Monday from 05:00, at the next restart. [Schedule the reset](reset.md).
-- **What about `/tpa` and `/home`?** Nobody can teleport out of the dungeon, but teleports inside it work, for example to a friend who already stands on the pad. [Block them](recipes.md#no-shortcuts) if you want everybody to walk.
+- **What about `/tpa` and `/home`?** Nobody can teleport out of the dungeon, but teleports inside it work, for example to a friend who already stands on the pad. [Block them](recipes.md#no-shortcuts).
 
 ## In single player
 
-The same, without a server. Open the world with cheats if you want to use the staff commands.
+The same. The staff commands need cheats.

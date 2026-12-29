@@ -8,7 +8,7 @@ You may include Dungeon World in any pack, public or private, without asking.
 
 ## Ship your settings
 
-Put these files into the `config` folder of your pack. They only need the lines you change. The game fills in the rest, and an update never touches a setting you left alone.
+Put these files into the `config` folder of your pack. They only need the lines you change.
 
 - `config/dungeonworld-common.toml`
 - `config/dungeonworld-reset.toml`

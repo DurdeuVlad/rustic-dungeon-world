@@ -32,7 +32,7 @@ Colours of the sky and blocks that players may break need version 1.4.0 or newer
 
 ## The server is slow while players explore
 
-New land has to be made, and big dungeons are a lot of work. Fewer players at once, or a smaller view distance, helps. The dungeon is about twice as fast to make since 1.3.0, so update if you are older.
+Making new land is a lot of work. Fewer players at once or a smaller view distance helps. Since 1.3.0 it is about twice as fast.
 
 ## Still wrong?
 
