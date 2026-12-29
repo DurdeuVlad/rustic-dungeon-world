@@ -25,25 +25,25 @@
   --cut-small:none;
   /* the skyline: battlements, a keep, a spire, a floating nest */
   --towers:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 960 120' shape-rendering='crispEdges'%3E%3Cpath d='M0 120V96h40v-8h16V52h-8V40h8v6h8v-6h8v6h8v-6h8v6h8v-6h8v12h-8v36h24v10h56V78h12v-8h12v8h12v-8h12v8h12v-8h12v18h40V58h8V46h8V30h8V14h8V2h4v12h8v16h8v16h8v12h8v40h64v-6h48v-8h8V64h-8V52h8v6h12v-6h12v6h12v-6h12v6h12v-6h8v12h-8v8h64v-8h-6V52h6v6h8v-6h8v6h8v-6h8v12h-6v32h72v6h40V70h10V56h10V42h12v14h10v14h10v28h70v-8h20V66h-8V54h8v6h10v-6h10v6h10v-6h8v12h-8v32h32v10h100v12z'/%3E%3C/svg%3E");
+  --hs:1.38;            /* size of the heading font against the shared layout */
+  --round:.375rem;--round-small:.25rem;
 }
-.bar{height:3.875rem;background:#0b0509;border-bottom:2px solid #5c1f22}
-h1,h2,h3{font-weight:600;letter-spacing:.005em}
-.home{font-size:1.875rem}.home b{font-weight:600}
-.frame{--shelf:#0f070c}
-.side{border-right:2px solid #2c1521}
-.side summary{font-size:1.5625rem;font-weight:600}
+.bar{background:#0b0509;border-bottom:2px solid #5c1f22}
+h1,h2,h3{font-weight:600;letter-spacing:.005em}.home b{font-weight:600}
+.side summary{font-weight:600}
 .side [aria-current]{background:none;box-shadow:inset 4px 0 var(--mark);color:var(--ink)}
-.toc b{font-size:1.4375rem;font-weight:600}
-.text h2{font-size:2.5625rem}.text h3{font-size:1.875rem}
-th{font-size:1.4375rem;font-weight:600;background:none;border-bottom:2px solid #8e2016}
+.toc b{font-weight:600}
+th{font-weight:600;background:none;border-bottom:2px solid #8e2016}
 td{border-bottom:1px solid #3b1c2c}
 kbd{font:600 .9375rem/1 var(--mono)}
-.card b,.admonition-title{font-size:1.6875rem;font-weight:600}
+.card b,.admonition-title{font-weight:600}
 .card{border:2px solid #4a2234;background:none}.card:hover{background:#24121d;border-color:var(--mark)}
 .admonition{border-left:6px solid var(--mark)}
-.answer h3{font-size:1.875rem}.next a{font-size:1.625rem}.search li b{font-size:1.5rem}
-.text .setting h3{font:600 1.0625rem/1.4 var(--mono);color:var(--link)}
+.text .setting h3{color:var(--link)}
 .links .get,.button{font-weight:650}
+body .top small{color:#ffd480}
+body .side a[aria-current]{background:var(--tint);box-shadow:inset 3px 0 var(--mark)}
+body .admonition{border-left:4px solid var(--mark)}
 
 /* The page head: sky, towers, title */
 .frame .top{position:relative;padding-top:clamp(1.875rem,4vw,3.125rem);padding-bottom:clamp(4rem,8vw,6.5rem);background:linear-gradient(#5a120f 0,#a8381a 45%,#ff8c24 100%)}
@@ -75,4 +75,10 @@ kbd{font:600 .9375rem/1 var(--mono)}
 .names{columns:13.75rem;column-gap:1.75rem;padding:0;margin:.875rem 0;list-style:none;max-width:none!important}
 .names li{margin:0;padding:.375rem 0;border-bottom:1px solid #3b1c2c;break-inside:avoid}
 @media(max-width:860px){.hour li{min-height:0;display:block}.hour img{position:static;height:auto;aspect-ratio:16/9}.hour li>div{margin:0;max-width:none;background:none;padding:0 1rem 1.75rem}.hour .hud{margin:-1.625rem 0 0 0;position:relative}}
-@media(max-width:560px){.home{font-size:1.375rem!important}.home span{display:none}.links .get{padding-inline:.625rem}}
+@media(max-width:560px){.home span{display:none}}
+
+body .frame .top{margin-top:3rem;padding:2.5rem 2.5rem 7rem;border-radius:var(--r);overflow:hidden}
+@media(max-width:560px){body .frame .top{margin-top:1.5rem;padding:1.75rem 1.5rem 4.75rem}}
+@media(max-width:560px){body .home b{font-size:1.125rem}body .bar .links .get{padding-inline:.75rem}}
+@media(max-width:360px){body .home b{font-size:.9375rem}}
+@media(max-width:900px){body .home span{display:none}}
