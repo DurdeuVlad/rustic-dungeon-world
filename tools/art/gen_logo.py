@@ -1,3 +1,4 @@
+# Draws the logo used until 2026-12-28. The current src/main/resources/dungeonworld_logo.png is a Blender render; running this would bring the old picture back.
 import random, math
 from PIL import Image
 random.seed(7)
