@@ -1,9 +1,13 @@
 # Changelog
 
-## Unreleased
+## 1.4.2 - 2026-12-30
 
 ### Fixed
 - A setting changed with `/dungeonworld config` could fall back to its old value when another one was changed half a second earlier, for example by command blocks.
+
+### Changed
+
+- New mod logo.
 
 ## 1.4.0 - 2026-12-26
 
