@@ -1,9 +1,13 @@
 # Changelog
 
-## Unreleased
+## 1.4.2+mc1.20.1
 
 ### Fixed
 - **Removing Dungeon World no longer locks the world.** Minecraft 1.20.1 refused to open a world again once Dungeon World was taken out of the mods folder. If you already took it out: put this version in, start and stop the world once, then take it out again.
+
+### Changed
+
+- New mod logo.
 
 ## 1.4.1+mc1.20.1 - 2026-12-26
 
